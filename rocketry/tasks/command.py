@@ -48,60 +48,20 @@ class CommandTask(Task):
     argform: Optional[Literal['-', '--', 'short', 'long']] = Field(description="Whether the arguments are turned as short or long form command line arguments")
 
     def get_kwargs_popen(self) -> dict:
-        kwargs = {
-            "cwd": self.cwd,
-            "shell": self.shell,
-            "stdin": subprocess.PIPE,
-            "stdout": subprocess.PIPE,
-            "stderr": subprocess.PIPE,
-        }
-        kwargs.update(self.kwds_popen)
-        return kwargs
+        pass
 
     @validator('argform')
     def parse_argform(cls, value):
-        return {
-            "long": "--",
-            "--": "--",
-            "short": "-",
-            "-": "-",
-            None: '--',
-        }[value]
+        pass
 
     def execute(self, **parameters):
         """Run the command."""
-        command = self.command
-
-        for param, val in parameters.items():
-            if not param.startswith("-"):
-                param = self.argform + param
-
-            if isinstance(command, str):
-                command += f" {param} \"{val}\""
-            else:
-                command += [param] + [val]
-
-        # https://stackoverflow.com/a/5469427/13696660
-        pipe = subprocess.Popen(command, **self.get_kwargs_popen())
-        try:
-            outs, errs = pipe.communicate(timeout=self.timeout)
-        except subprocess.TimeoutExpired:
-            # https://docs.python.org/3.3/library/subprocess.html#subprocess.Popen.communicate
-            pipe.kill()
-            outs, errs = pipe.communicate()
-            raise
-
-        return_code = pipe.returncode
-        if return_code != 0:
-            if hasattr(errs, "decode"):
-                errs = errs.decode("utf-8", errors="ignore")
-            raise OSError(f"Failed running command ({return_code}): \n{errs}")
-        return outs
+        pass
 
     def postfilter_params(self, params: Parameters):
         # Only allows the task specific parameters
         # for simplicity
-        return params
+        pass
 
     def get_default_name(self, command, **kwargs):
-        return command if isinstance(command, str) else ' '.join(command)
+        pass

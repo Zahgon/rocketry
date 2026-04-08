@@ -36,27 +36,15 @@ class TaskAdapter(logging.LoggerAdapter):
     @staticmethod
     def _modify_record(method, session):
         # Set custom created time to LogRecords
-        def wrapper(record, *args, **kwargs):
-            ct = session.get_time()
-            record = method(record, *args, **kwargs)
-            record.created = ct
-            record.msec = (ct - int(ct)) * 1000
-            return record
-        return wrapper
+        pass
 
     def process(self, msg, kwargs):
         ""
-        kwargs["extra"] = kwargs.get("extra", {})
-        kwargs["extra"].update(self.extra)
-        return msg, kwargs
+        pass
 
     def filter_by(self, *args, **kwargs):
         "Filter by the repo"
-        task_name = self.extra["task_name"]
-        if task_name is not None:
-            kwargs["task_name"] = task_name
-        repo = self._get_repo()
-        return repo.filter_by(*args, **kwargs)
+        pass
 
     def get_records(self, *args, **kwargs) -> Iterable[Dict]:
         r"""Get the log records of the task from the
@@ -76,28 +64,18 @@ class TaskAdapter(logging.LoggerAdapter):
             Keyword arguments turned to a query (if qry is None)
 
         """
-        return self.filter_by(*args, **kwargs).all()
+        pass
 
     def set_repo(self, repo:BaseRepo):
         "Delete existing repo and create new"
-        self._delete_repo()
-        self.logger.handlers.insert(0, RepoHandler(repo))
+        pass
 
     def _delete_repo(self):
-        self.logger.handlers = [
-            handler
-            for handler in self.logger.handlers
-            if not hasattr(handler, 'repo')
-        ]
+        pass
 
     def _get_repo(self) -> BaseRepo:
         "Get repository where the log records are stored"
-        handlers = self.logger.handlers
-        for handler in handlers:
-            repo = getattr(handler, 'repo', None)
-            if repo is not None:
-                return repo
-        raise AttributeError(f"Logger '{self.logger.name}' has no handlers with repository. Cannot be read.")
+        pass
 
     def get_latest(self, action:str=None) -> dict:
         """Get latest log record. Note that this
@@ -110,22 +88,21 @@ class TaskAdapter(logging.LoggerAdapter):
             Filtering with latest action of this
             type.
         """
-        kwargs = {'action': action} if action is not None else {}
-        return self.filter_by(**kwargs).last()
+        pass
 
 # For some reason the logging.Adapter is missing some
 # methods that are on logging.Logger
     def handle(self, *args, **kwargs):
         "See `Logger.handle <https://docs.python.org/3/library/logging.html#logging.Logger.handle>`_"
-        return self.logger.handle(*args, **kwargs)
+        pass
 
     def addHandler(self, *args, **kwargs):
         "See `Logger.addHandler <https://docs.python.org/3/library/logging.html#logging.Logger.addHandler>`_"
-        return self.logger.addHandler(*args, **kwargs)
+        pass
 
     @property
     def handlers(self):
-        return self.logger.handlers
+        pass
 
     def __eq__(self, o: object) -> bool:
         is_same_type = isinstance(self, type(o))
@@ -135,19 +112,14 @@ class TaskAdapter(logging.LoggerAdapter):
 
     @property
     def task_name(self):
-        return self.extra['task_name']
+        pass
 
     @property
     def is_readable(self):
         "bool: Whether the logger is also readable"
-        handlers = self.logger.handlers
-        for handler in handlers:
-            if hasattr(handler, 'repo'):
-                return True
-        return False
+        pass
 
     @property
     def is_readable_unset(self):
         "bool: Whether the logger is for main process"
-        is_process_dummy = self.logger.name.endswith("_process")
-        return not self.is_readable and not is_process_dummy and is_main_subprocess()
+        pass

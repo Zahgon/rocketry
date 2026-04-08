@@ -78,10 +78,7 @@ class FuncCond(BaseCondition):
 
     def _recreate(self, *args, **kwargs) -> 'FuncCond':
         "Recreate the condition using args and kwargs"
-        new_self = copy.copy(self)
-        new_self.args = args
-        new_self.kwargs = kwargs
-        return new_self
+        pass
 
     def __call__(self, *args, **kwargs):
         if self.func is None and (len(args) != 1 or kwargs):
@@ -99,20 +96,14 @@ class FuncCond(BaseCondition):
         return self.func(*self.args, **self.kwargs)
 
     def observe(self, **kwargs) -> bool:
-        func_params = Parameters._from_signature(self.func, **kwargs)
-        param_dict = func_params.materialize(**kwargs)
-        return self.get_state(*self.args, **self.kwargs, **param_dict)
+        pass
 
     def get_state(self, *args, **kwargs):
-        return self.func(*args, **kwargs)
+        pass
 
     def _set_parsing(self):
 
-        session = self.session
-
-        syntaxes = [self.syntax] if not isinstance(self.syntax, (list, tuple, set)) else self.syntax
-        for syntax in syntaxes:
-            session._cond_parsers[syntax] = self._recreate
+        pass
 
     def __repr__(self):
         cls_name = type(self).__name__

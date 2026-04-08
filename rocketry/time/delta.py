@@ -21,7 +21,7 @@ class TimeSpanDelta(TimeDelta):
         object.__setattr__(self, "reference", reference)
 
     def use_reference(self, ref):
-        return TimeSpanDelta(near=self.near, far=self.far, reference=ref)
+        pass
 
     def __contains__(self, dt):
         "Check whether the dt is period"
@@ -36,15 +36,11 @@ class TimeSpanDelta(TimeDelta):
 
     def rollback(self, dt):
         "Get previous interval (including currently ongoing)"
-        start = dt - self.far if self.far is not None else self.min
-        end = dt - self.near
-        return Interval(start, end)
+        pass
 
     def rollforward(self, dt):
         "Get next interval (including currently ongoing)"
-        start = dt + self.near
-        end = dt + self.far if self.far is not None else self.max
-        return Interval(start, end)
+        pass
 
     def __eq__(self, other):
         "Test whether self and other are essentially the same periods"

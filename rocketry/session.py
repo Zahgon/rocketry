@@ -78,45 +78,23 @@ class Config(BaseModel):
 
     @validator('execution', pre=True, always=True)
     def parse_task_execution(cls, value):
-        if value is None:
-            return 'async'
-        return value
+        pass
 
     @validator('shut_cond', pre=True)
     def parse_shut_cond(cls, value):
-        from rocketry.parse import parse_condition
-        from rocketry.conditions import AlwaysFalse
-        if value is None:
-            return AlwaysFalse()
-        return parse_condition(value)
+        pass
 
     @validator('timeout', pre=True, always=True)
     def parse_timeout(cls, value):
-        if isinstance(value, str):
-            return to_timedelta(value)
-        if isinstance(value, (float, int)):
-            return datetime.timedelta(seconds=value)
-        return value
+        pass
 
     @property
     def task_execution(self):
-        warnings.warn(
-            "config.task_execution is deprecated. "
-            "Please use config.execution instead.",
-            DeprecationWarning
-        )
-        return self.execution
+        pass
 
     @root_validator(pre=True)
     def set_deprecated(cls, values):
-        if 'task_execution' in values:
-            warnings.warn(
-                "Option 'task_execution' is deprecated. "
-                "Please use 'execution' instead.",
-                DeprecationWarning
-            )
-            values['execution'] = values.pop('task_execution')
-        return values
+        pass
 
 class Hooks(BaseModel):
     task_init: List[Callable] = []
@@ -180,35 +158,14 @@ class Session(RedBase):
     _cls_cond_parsers: ClassVar[Dict] = {} # Default condition parsers
 
     def _get_parameters(self, value):
-        from rocketry.core import Parameters
-        if value is None:
-            return Parameters()
-        if not isinstance(value, Parameters):
-            value = Parameters(value)
-        return value
+        pass
 
     def _get_config(self, value, kwargs):
-        if value is None:
-            return Config(**kwargs)
-        if isinstance(value, dict):
-            return Config(**value, **kwargs)
-        if isinstance(value, Config):
-            return value
-        raise TypeError("Invalid config type")
+        pass
 
     @staticmethod
     def _get_task_name(task):
-        from rocketry.core import Task
-        if isinstance(task, str):
-            task_name = task
-        elif hasattr(task, "__rocketry__"):
-            # Function that FuncTask set the rocketry info
-            task_name = task.__rocketry__['name']
-        elif isinstance(task, Task):
-            task_name = task.name
-        else:
-            raise TypeError(f"Cannot determine task name from: {type(task)}")
-        return task_name
+        pass
 
     def __init__(self, config=None, parameters=None, delete_existing_loggers=False, **kwargs):
         from rocketry.core import Scheduler
@@ -246,17 +203,14 @@ class Session(RedBase):
 
         Will block and wait till the scheduler finishes
         if there is a shut condition."""
-        self._set_configs()
-        self._wrap_log_record_creation()
-        self.scheduler()
+        pass
 
     async def serve(self):
         """Start the scheduling session using async.
 
         Will block and wait till the scheduler finishes
         if there is a shut condition."""
-        self._set_configs()
-        await self.scheduler.serve()
+        pass
 
     def run(self, *task_names:str, execution=None, obey_cond=False):
         """Run specific task(s) manually.
@@ -283,34 +237,7 @@ class Session(RedBase):
             itself. Just to run specific tasks when the system itself
             is not running.
         """
-        self._set_configs()
-        # To prevent circular import
-        from rocketry.conditions.scheduler import SchedulerCycles
-
-        orig_vals = {}
-        for task in self.tasks:
-            name = task.name
-            orig_vals[name] = {
-                attr: val for attr, val in task.__dict__.items()
-                if attr not in ("status", "last_run", "last_success", "last_fail", "last_terminate")
-            }
-            if name in task_names:
-                if not obey_cond:
-                    task.run()
-                if execution is not None:
-                    task.execution = execution
-            else:
-                task.disabled = True
-
-        orig_shut_cond = self.config.shut_cond
-        try:
-            self.config.shut_cond = SchedulerCycles() >= 1
-            self.start()
-        finally:
-            self.config.shut_cond = orig_shut_cond
-            # Set back the disabled, execution etc.
-            for task in self.tasks:
-                task.__dict__.update(orig_vals[task.name])
+        pass
 
     def restart(self):
         """Restart the scheduler
@@ -318,7 +245,7 @@ class Session(RedBase):
         The restart is not instantenous and
         will occur after the scheduler finishes
         checking one cycle of tasks."""
-        self.scheduler._flag_restart.set()
+        pass
 
     def shutdown(self):
         """Shut down the scheduler
@@ -326,57 +253,21 @@ class Session(RedBase):
         The shut down is not instantenous and
         will occur after the scheduler finishes
         checking one cycle of tasks."""
-        warnings.warn((
-            "Session.shutdown is deprecated. "
-            "Please use Session.shut_down instead"
-        ), DeprecationWarning)
-        self.scheduler._flag_shutdown.set()
+        pass
 
     def shut_down(self, force=None):
         """Shut down the scheduler"""
-        force = force if force is not None else self.scheduler._flag_shutdown.is_set()
-        self.scheduler._flag_shutdown.set()
-        if force:
-            self.scheduler._flag_force_exit.set()
+        pass
 
     def _set_configs(self):
-        self._check_readable_logger()
-        self._wrap_log_record_creation()
+        pass
 
     def _check_readable_logger(self):
-        from rocketry.core.log import TaskAdapter
-        task_logger_basename = self.config.task_logger_basename
-        task_logger = logging.getLogger(task_logger_basename)
-        logger = TaskAdapter(task_logger, None, ignore_warnings=True)
-        if logger.is_readable_unset:
-            # Setting memory logger
-            warnings.warn(
-                f"Logger {task_logger_basename} cannot be read. "
-                "Logging is set to memory. "
-                "To supress this warning, "
-                "please set a handler that can be read (redbird.logging.RepoHandler)", UserWarning)
-
-            # Setting memory logger
-            task_logger.addHandler(create_default_handler())
-        is_info_logged = logger.getEffectiveLevel() <= logging.INFO
-        if not is_info_logged:
-            level_name = logging.getLevelName(task_logger.getEffectiveLevel())
-            warnings.warn(
-                f"Logger {task_logger_basename} has too low level ({level_name}). "
-                "Level is set to INFO to make sure the task logs get logged. ", UserWarning)
-            task_logger.setLevel(logging.INFO)
+        pass
 
     def _wrap_log_record_creation(self, logger=None):
         # Make
-        from rocketry.core.log import TaskAdapter
-        if logger is None:
-            logger = logging.getLogger(self.config.task_logger_basename)
-        attr = '__rocketry_wrapped__'
-        is_wrapped = getattr(logger, attr, False)
-        wrap_logger = self.config.time_func is not None and not is_wrapped
-        if wrap_logger:
-            logger.makeRecord = TaskAdapter._modify_record(logger.makeRecord, session=self)
-            setattr(logger, attr, True)
+        pass
 
     def get_tasks(self) -> list:
         """Get session tasks as list.
@@ -386,76 +277,32 @@ class Session(RedBase):
         list[rocketry.core.Task]
             List of tasks in the session.
         """
-        return self.tasks
+        pass
 
     def get_task(self, task):
-        warnings.warn((
-            "Method get_task will be removed in the future version."
-            "Please use instead: session['task name']"
-        ), DeprecationWarning)
-        return self[task]
+        pass
 
     def get_cond_parsers(self):
         "Used by the actual string condition parser"
-        return self._cond_parsers
+        pass
 
     def create_task(self, *, command=None, path=None, **kwargs):
         "Create a task and put it to the session"
-
-        # To avoid circular imports
-        from rocketry.tasks import CommandTask, FuncTask
-
-        kwargs['session'] = self
-
-        if command is not None:
-            return CommandTask(command=command, **kwargs)
-        if path is not None:
-            # Non-wrapped FuncTask
-            return FuncTask(path=path, **kwargs)
-        return FuncTask(name_include_module=False, _name_template='{func_name}', **kwargs)
+        pass
 
     def add_task(self, task: 'Task'):
         "Add the task to the session"
-        if_exists = self.config.task_pre_exist
-        exists = task in self
-        if exists:
-            if if_exists == 'ignore':
-                return
-            if if_exists == 'replace':
-                self.tasks.remove(task)
-                self.tasks.add(task)
-            elif if_exists == 'raise':
-                raise KeyError(f"Task '{task.name}' already exists")
-        else:
-            self.tasks.add(task)
-
-        # Adding the session to the task
-        task.session = self
+        pass
 
     def remove_task(self, task: Union['Task', str]):
-        from rocketry.core.task import Task
-        if not isinstance(task, Task):
-            task = self[task]
-        self.tasks.remove(task)
+        pass
 
     def task_exists(self, task: 'Task'):
-        warnings.warn((
-            "Method task_exists will be removed in the future version."
-            "Please use instead: 'task name' in session"
-        ), DeprecationWarning)
-
-        task_name = self._get_task_name(task)
-        for task in self.tasks:
-            if task.name == task_name:
-                return True
-        return False
+        pass
 
     def get_repo(self):
         "Get log repo where the task logs are stored"
-        from rocketry.core.log import TaskAdapter
-        basename = self.config.task_logger_basename
-        logger = logging.getLogger(basename)
-        return TaskAdapter(logger, task=None)._get_repo()
+        pass
 
     def get_task_loggers(self, with_adapters=True) -> Dict[str, Union['TaskAdapter', logging.Logger]]:
         """Get task logger(s) from the session.
@@ -474,17 +321,7 @@ class Session(RedBase):
             Placeholders and loggers built for parallelized
             tasks are ignored.
         """
-        from rocketry.core.log import TaskAdapter
-
-        basename = self.config.task_logger_basename
-        return {
-            # The adapter should not be used to log (but to read) thus task_name = None
-            name: TaskAdapter(logger, None) if with_adapters else logger
-            for name, logger in logging.root.manager.loggerDict.items()
-            if name.startswith(basename)
-            and not isinstance(logger, logging.PlaceHolder)
-            and not name.endswith("_process") # No private
-        }
+        pass
 
 # Log data
     def get_task_log(self, *args, **kwargs) -> Iterable[Dict]:
@@ -502,26 +339,15 @@ class Session(RedBase):
         Iterable[Dict]
             Generator of the task log records.
         """
-        loggers = self.get_task_loggers(with_adapters=True)
-        data = iter(())
-        for logger in loggers.values():
-            data = chain(data, logger.get_records(*args, **kwargs))
-        return data
+        pass
 
     def delete_task_loggers(self):
         """Delete the previous loggers from task logger"""
-        loggers = logging.Logger.manager.loggerDict
-        for name in list(loggers):
-            if name.startswith(self.config.task_logger_basename):
-                del loggers[name]
+        pass
 
     def clear(self):
         """Clear tasks, parameters etc. of the session"""
-        #! TODO: Remove?
-        from rocketry.core import Parameters
-
-        self.tasks = set()
-        self.parameters = Parameters()
+        pass
 
     def __getstate__(self):
         # NOTE: When a process task is executed, it will pickle
@@ -538,23 +364,17 @@ class Session(RedBase):
     def _copy_pickle(self):
         # Copy and remove typically unpicklable attrs.
         # Used when creating a child process
-        unpicklable_conf = {'shut_cond'}
-        unpicklable = {'tasks', '_cond_cache', 'session', '_cond_parsers', 'parameters'}
-        new_self = copy(self)
-        for attr in unpicklable:
-            setattr(new_self, attr, None)
-        new_self.config = self.config.copy(exclude=unpicklable_conf)
-        return new_self
+        pass
 
     @property
     def env(self):
         "Shorthand for parameter 'env'"
-        return self.parameters.get("env")
+        pass
 
     @env.setter
     def env(self, value):
         "Shorthand for parameter 'env'"
-        self.parameters["env"] = value
+        pass
 
     def set_as_default(self):
         """Set this session as the default session for
@@ -568,34 +388,19 @@ class Session(RedBase):
         rocketry.session = self
 
     def hook_startup(self):
-        def wrapper(func):
-            self.hooks.scheduler_startup.append(func)
-            return func
-        return wrapper
+        pass
 
     def hook_shutdown(self):
-        def wrapper(func):
-            self.hooks.scheduler_shutdown.append(func)
-            return func
-        return wrapper
+        pass
 
     def hook_scheduler_cycle(self):
-        def wrapper(func):
-            self.hooks.scheduler_cycle.append(func)
-            return func
-        return wrapper
+        pass
 
     def hook_task_init(self):
-        def wrapper(func):
-            self.hooks.task_init.append(func)
-            return func
-        return wrapper
+        pass
 
     def hook_task_execute(self):
-        def wrapper(func):
-            self.hooks.task_execute.append(func)
-            return func
-        return wrapper
+        pass
 
     def get_current_time(self) -> datetime.datetime:
         """Get measurement of time as datetime
@@ -603,16 +408,13 @@ class Session(RedBase):
         This method is used internally thoroughout
         the package.
         """
-        return self._format_timestamp(time.time())
+        pass
 
     def get_time(self) -> float:
-        if self.config.time_func is not None:
-            # Custom time measurement
-            return self.config.time_func()
-        return time.time()
+        pass
 
     def _get_datetime_now(self):
-        return self._format_timestamp(self.get_time())
+        pass
 
     def _format_timestamp(self, dt:float):
-        return datetime.datetime.fromtimestamp(dt, tz=self.config.timezone)
+        pass

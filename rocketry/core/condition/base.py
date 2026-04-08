@@ -62,9 +62,7 @@ class BaseCondition(RedBase):
 
     def observe(self, **kwargs):
         "Observe the status of the condition"
-        cond_params = Parameters._from_signature(self.get_state, **kwargs)
-        param_dict = cond_params.materialize(**kwargs)
-        return self.get_state(**param_dict)
+        pass
 
     def __bool__(self) -> bool:
         """Check whether the condition holds."""
@@ -151,10 +149,7 @@ class Any(_ConditionContainer, BaseCondition):
             self.subconditions += conds
 
     def observe(self, **kwargs) -> bool:
-        for subcond in self.subconditions:
-            if subcond.observe(**kwargs):
-                return True
-        return False
+        pass
 
     def __str__(self):
         try:
@@ -176,10 +171,7 @@ class All(_ConditionContainer, BaseCondition):
             self.subconditions += conds
 
     def observe(self, **kwargs) -> bool:
-        for subcond in self.subconditions:
-            if not subcond.observe(**kwargs):
-                return False
-        return True
+        pass
 
     def __str__(self):
         try:
@@ -196,7 +188,7 @@ class Not(_ConditionContainer, BaseCondition):
         self.condition = condition
 
     def observe(self, **kwargs):
-        return not self.condition.observe(**kwargs)
+        pass
 
     def __repr__(self):
         string = repr(self.condition)
@@ -211,7 +203,7 @@ class Not(_ConditionContainer, BaseCondition):
 
     @property
     def subconditions(self):
-        return (self.condition,)
+        pass
 
     def __invert__(self):
         "inverse of inverse is the actual condition"
@@ -233,7 +225,7 @@ class Not(_ConditionContainer, BaseCondition):
 class AlwaysTrue(BaseCondition):
     "Condition that is always true"
     def observe(self, **kwargs):
-        return True
+        pass
 
     def __repr__(self):
         return 'true'
@@ -245,7 +237,7 @@ class AlwaysFalse(BaseCondition):
     "Condition that is always false"
 
     def observe(self, **kwargs):
-        return False
+        pass
 
     def __repr__(self):
         return 'false'
@@ -263,48 +255,21 @@ class BaseComparable(BaseCondition):
         super().__init__()
 
     def observe(self, **kwargs):
-        params = Parameters._from_signature(self.get_measurement, **kwargs)
-        param_dict = params.materialize(**kwargs)
-        value = self.get_measurement(**param_dict)
-        if isinstance(value, bool):
-            # Possibly has some optimization and already did the comparison
-            return value
-        return self.get_state(value)
+        pass
 
     @abstractmethod
     def get_measurement(self):
         "Get measurement (something that can be compared)"
 
     def get_state(self, res:int):
-        compares = self._comps
-
-        res = len(res) if hasattr(res, "__len__") else res
-
-        if not compares:
-            return res > 0
-        return all(
-            getattr(res, comp)(val) # Comparison is magic method (==, !=, etc.)
-            for comp, val in compares.items()
-        )
+        pass
 
     def _is_any_over_zero(self):
         # Useful for optimization: just find any observation and the statement is true
-        comps = {
-            comp: self._comps[comp]
-            for comp in self._comp_attrs
-            if comp in self._comps
-        }
-        if comps in ({'__gt__': 0}, {'__ge__': 1}, {'__gt__': 0, '__ge__': 1}):
-            return True
-        return not comps
+        pass
 
     def _is_equal_zero(self):
-        comps = {
-            comp: self._comps[comp]
-            for comp in self._comp_attrs
-            if comp in self._comps
-        }
-        return comps == {"__eq__": 0}
+        pass
 
     def __eq__(self, other):
         # self == other
@@ -336,9 +301,7 @@ class BaseComparable(BaseCondition):
         return self._set_comparison("__ge__", other)
 
     def _set_comparison(self, key, val):
-        obj = copy(self)
-        obj._comps[key] = val
-        return obj
+        pass
 
     @classmethod
     def from_magic(cls, **kwargs):

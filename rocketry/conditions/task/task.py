@@ -165,61 +165,7 @@ class TaskRunning(BaseComparable):
         super().__init__()
 
     def get_measurement(self, task=Task(default=None), session=Session()):
-        task = session[self.task] if self.task is not None else task
-
-        allow_optimization = not self.session.config.force_status_from_logs
-        start, end = get_period_span(self.period, session=session)
-        if allow_optimization:
-            task = session[self.task] if self.task is not None else task
-            runs = [
-                run.start
-                for run in task._run_stack
-                if run.is_alive() and start <= session._format_timestamp(run.start) <= end
-            ]
-            return runs
-
-        records = task.logger.get_records(
-            created=between(to_timestamp(start), to_timestamp(end)),
-        )
-        records = sorted(records, key=lambda x: get_field_value(x, "created"))
-        runs = []
-        has_run_id = True
-        try:
-            finishes = [
-                get_field_value(record, "run_id")
-                for record in records
-                if get_field_value(record, "run_id") and get_field_value(record, "action") != "run"
-            ]
-        except (KeyError, AttributeError):
-            # Logs have no run_id
-            finishes = [
-                get_field_value(record, "created")
-                for record in records
-                if get_field_value(record, "action") != "run"
-            ]
-            has_run_id = False
-
-        for record in records:
-            action = get_field_value(record, "action")
-            is_run = action == "run"
-            if not is_run:
-                continue
-            if has_run_id:
-                run_id = get_field_value(record, "run_id")
-                if run_id not in finishes:
-                    runs.append(run_id)
-            else:
-                # Less optimized, tries to guess which is the finish
-                created = get_field_value(record, "created")
-                for finish in finishes.copy():
-                    if finish >= created:
-                        # match
-                        finishes.remove(finish)
-                        break
-                else:
-                    # No finishes
-                    runs.append(created)
-        return runs
+        pass
 
     def __str__(self):
         if hasattr(self, "_str"):
@@ -283,32 +229,7 @@ class TaskExecutable(BaseCondition):
         # NOTE: inaction is not considered at all
 
     def get_state(self, task=Task(default=None), session=Session()):
-        task = self.task if self.task is not None else task
-        period = self.period
-        retries = 0 if self.retries is None else self.retries
-
-        # Form the sub statements
-        has_not_succeeded = TaskSucceeded(period=period, task=task) == 0
-        has_not_inacted = TaskInacted(period=period, task=task) == 0
-        has_not_failed = TaskFailed(period=period, task=task) <= retries
-        has_not_terminated = TaskTerminated(period=period, task=task) == 0
-
-        isin_period = (
-            # TimeDelta has no __contains__. One cannot say whether now is "past 2 hours".
-            #   And please tell why this does not raise an exception then? - Future me
-            #   Because the period is used in the sub statements and TimeDelta is still accepted - Senior me
-            True
-            if isinstance(period, TimeDelta)
-            else IsPeriod(period=period).observe(session=session)
-        )
-
-        return (
-            isin_period
-            and has_not_inacted.observe(task=task, session=session)
-            and has_not_succeeded.observe(task=task, session=session)
-            and has_not_failed.observe(task=task, session=session)
-            and has_not_terminated.observe(task=task, session=session)
-        )
+        pass
 
     def __str__(self):
         if hasattr(self, "_str"):
@@ -318,17 +239,7 @@ class TaskExecutable(BaseCondition):
 
     @classmethod
     def _from_period(cls, span_type=None, **kwargs):
-        period_func = {
-            "between": get_between,
-            "after": get_after,
-            "before": get_before,
-            "starting": get_full_cycle,
-            None: get_full_cycle,
-            "every": TimeDelta,
-            "on": get_on,
-        }[span_type]
-        period = period_func(**kwargs)
-        return cls(period=period)
+        pass
 
 
 class TaskRunnable(BaseCondition):
@@ -344,21 +255,7 @@ class TaskRunnable(BaseCondition):
         super().__init__()
 
     def get_state(self, task=Task(default=None), session=Session()):
-        task = self.task if self.task is not None else task
-        period = self.period
-
-        has_not_run = TaskStarted(period=period, task=task) == 0
-
-        isin_period = (
-            True
-            if isinstance(period, TimeDelta)
-            else IsPeriod(period=period).observe(session=session)
-        )
-
-        return (
-            isin_period
-            and has_not_run.observe(task=task, session=session)
-        )
+        pass
 
     def __str__(self):
         if hasattr(self, "_str"):
@@ -461,23 +358,4 @@ class Retry(BaseCondition):
         super().__init__()
 
     def get_state(self, task=Task(default=None), session=Session()):
-        if self.n == 0:
-            return False
-        if task.get_status() != "fail":
-            # Previously did not fail, no need to retry
-            return False
-        if self.n == -1:
-            # Infinite retries
-            return True
-
-        last_non_fail = task.logger.filter_by(
-            action=in_(['success', 'crash', 'inaction', 'terminate'])
-        ).last()
-
-        last_non_fail_created = 0 if last_non_fail is None else last_non_fail.created
-
-        n_failed_in_row = task.logger.filter_by(
-            created=greater_equal(last_non_fail_created),
-            action='fail'
-        ).count()
-        return self.n >= n_failed_in_row
+        pass

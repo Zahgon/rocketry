@@ -123,57 +123,15 @@ class TimeInterval(TimePeriod):
 
     def is_full(self):
         "Whether every time belongs to the period (but there is still distinct intervals)"
-        return False
+        pass
 
     def rollforward(self, dt) -> datetime.datetime:
         "Get next time interval of the period"
-
-        closed = "left"
-        if self.is_full():
-            # Full period so dt always belongs on it
-            start = dt
-            end = self.next_end(dt)
-            if end == start:
-                # Expanding the interval
-                end = self.next_end(dt + self.resolution)
-        else:
-            start = self.rollstart(dt)
-            end = self.next_end(dt)
-            if start == end:
-                # The interval is left closed so this should
-                # not contain any points. We look for another
-                # one
-                return self.rollforward(end + self.resolution)
-
-        start = to_datetime(start)
-        end = to_datetime(end)
-
-        return Interval(start, end, closed=closed)
+        pass
 
     def rollback(self, dt) -> Interval:
         "Get previous time interval of the period"
-
-        closed = "left"
-        if self.is_full():
-            # Full period so dt always belongs on it
-            end = dt
-            start = self.prev_start(dt)
-            if end == start:
-                # Expanding the interval
-                start = self.prev_start(dt - self.resolution)
-        else:
-            end = self.rollend(dt)
-            start = self.prev_start(dt)
-            if start == end:
-                # The interval is left closed but the start
-                # is included in the interval. Therefore
-                # we include a single point (both sides closed)
-                closed = "both"
-
-        start = to_datetime(start)
-        end = to_datetime(end)
-
-        return Interval(start, end, closed=closed)
+        pass
 
     def __eq__(self, other):
         "Test whether self and other are essentially the same periods"
@@ -209,7 +167,7 @@ class TimeDelta(TimePeriod):
         object.__setattr__(self, "reference", reference)
 
     def use_reference(self, ref):
-        return TimeDelta(past=self.past, future=self.future, reference=ref)
+        pass
 
     @abstractmethod
     def __contains__(self, dt):
@@ -220,21 +178,15 @@ class TimeDelta(TimePeriod):
         return start <= dt <= end
 
     def get_reference(self) -> datetime.datetime:
-        return self.reference
+        pass
 
     def rollback(self, dt):
         "Get previous interval (including currently ongoing)"
-        start = dt - abs(self.past)
-        start = to_datetime(start)
-        end = to_datetime(dt)
-        return Interval(start, end)
+        pass
 
     def rollforward(self, dt):
         "Get next interval (including currently ongoing)"
-        end = dt + abs(self.future)
-        start = to_datetime(dt)
-        end = to_datetime(end)
-        return Interval(start, end)
+        pass
 
     def __eq__(self, other):
         "Test whether self and other are essentially the same periods"
@@ -254,7 +206,7 @@ class TimeDelta(TimePeriod):
         return f"TimeDelta(past={repr(self.past)}, future={repr(self.future)})"
 
 def all_overlap(times:List[Interval]):
-    return all(a.overlaps(b) for a, b in itertools.combinations(times, 2))
+    pass
 
 def get_overlapping(times):
     # Example:
@@ -262,12 +214,7 @@ def get_overlapping(times):
     # B:     <------>
     # C:         <------>
     # Out:       <-->
-    starts = [interval.left for interval in times]
-    ends = [interval.right for interval in times]
-
-    start = max(starts)
-    end = min(ends)
-    return Interval(start, end)
+    pass
 
 @dataclass(frozen=True)
 class All(TimePeriod):
@@ -302,31 +249,7 @@ class All(TimePeriod):
         # 3. If not overlaps, take max and check again
         # 4. If overlaps, get the period that overlaps
 
-        intervals = [
-            period.rollback(dt)
-            for period in self.periods
-        ]
-        all_overlaps = all(a.overlaps(b) for a, b in itertools.combinations(intervals, 2))
-        if all_overlaps:
-            return reduce(lambda a, b: a & b, intervals)
-        # Not found, trying again with next period
-        # Example:
-        # Current:                     |
-        # A:         <-------------->
-        # B:         <---> <--->
-        # C:         <------>
-        # Next try:         |
-        next_dt = min(intervals, key=lambda x: x.right).right
-
-        opened = any(
-            interv.closed not in ('right', 'both')
-            for interv in intervals
-            if interv.right == next_dt
-        )
-        # TODO: If
-        if dt == next_dt:
-            next_dt -= self.resolution
-        return self.rollback(next_dt)
+        pass
 
     def rollforward(self, dt):
         # We solve this iteratively
@@ -335,29 +258,7 @@ class All(TimePeriod):
         # 3. If not overlaps, take max and check again
         # 4. If overlaps, get the period that overlaps
 
-        intervals = [
-            period.rollforward(dt)
-            for period in self.periods
-        ]
-        all_overlaps = all(a.overlaps(b) for a, b in itertools.combinations(intervals, 2))
-        if all_overlaps:
-            return reduce(lambda a, b: a & b, intervals)
-        # Not found, trying again with next period
-        # Example:
-        # Current: |
-        # A:         <-------------->
-        # B:         <---> <--->
-        # C:                 <------>
-        # Next try:          |
-        next_dt = max(intervals, key=lambda x: x.left).left
-        opened = any(
-            interv.closed not in ('left', 'both')
-            for interv in intervals
-            if interv.left == next_dt
-        )
-        if opened:
-            next_dt -= self.resolution
-        return self.rollforward(next_dt)
+        pass
 
     def __eq__(self, other):
         # self | other
@@ -400,83 +301,10 @@ class Any(TimePeriod):
         object.__setattr__(self, "periods", frozenset(periods))
 
     def rollback(self, dt):
-        intervals = [
-            period.rollback(dt)
-            for period in self.periods
-        ]
-
-        # Example:
-        # Current time           |
-        # A:    <-------------->
-        # B:     <------>
-        # C:         <------------->
-        # Out:  <------------------>
-
-        # Example:
-        # Current time           |
-        # A:    <-->
-        # B:     <--->     <--->
-        # C:     <------>
-        # Out:             <--->
-
-        # Example:
-        # Current time           |
-        # A:    <-->
-        # B:    <--->     <--->
-        # C:        <----->
-        # Out:  <------------->
-
-        # We solve the problem iteratively
-        # 1. Find the interval that ends closest to the dt
-        # 2. Check if there is an interval overlapping with longer end
-        # 3. Repeat 2 until there is none
-
-        # Sorting the closest first (right is oldest)
-        intervals = sorted(intervals, key=lambda x: x.right, reverse=True)
-
-        curr_interval = intervals.pop(0)
-        end_interval = curr_interval
-
-        for interv in intervals:
-            extends = interv.left < curr_interval.left
-            if extends and interv.overlaps(curr_interval):
-                curr_interval = interv
-            else:
-                break
-
-        return Interval(
-            curr_interval.left,
-            end_interval.right
-        )
+        pass
 
     def rollforward(self, dt):
-        intervals = [
-            period.rollforward(dt)
-            for period in self.periods
-        ]
-
-        # We solve the problem iteratively
-        # 1. Find the interval that starts closest to the dt
-        # 2. Check if there is an interval overlapping with longer end
-        # 3. Repeat 2 until there is none
-
-        # Sorting the closest first (left is newest)
-        intervals = sorted(intervals, key=lambda x: x.left, reverse=False)
-
-        curr_interval = intervals.pop(0)
-        start_interval = curr_interval
-
-        for interv in intervals:
-            extends = interv.right > curr_interval.right
-            if extends and interv.overlaps(curr_interval):
-                curr_interval = interv
-            else:
-                break
-
-        return Interval(
-            start_interval.left,
-            curr_interval.right
-        )
+        pass
 
     def __eq__(self, other):
         # self | other
@@ -504,28 +332,14 @@ class StaticInterval(TimePeriod):
         object.__setattr__(self, "end", to_datetime(end) if end is not None else self.max)
 
     def rollback(self, dt):
-        dt = to_datetime(dt)
-        tz = dt.tzinfo
-        start = to_datetime(self.start, timezone=tz)
-        if start > dt:
-            # The actual interval is in the future
-            return Interval(self.min, self.min)
-        end = to_datetime(self.end, timezone=tz)
-        end = min(end, dt)
-        return Interval(start, end)
+        pass
 
     def rollforward(self, dt):
-        dt = to_datetime(dt)
-        end = to_datetime(self.end)
-        if end < dt:
-            # The actual interval is already gone
-            return Interval(self.max, self.max)
-        start = max(self.start, dt)
-        return Interval(start, end)
+        pass
 
     @property
     def is_max_interval(self):
-        return (self.start == self.min) and (self.end == self.max)
+        pass
 
     def __str__(self):
         if self.is_max_interval:

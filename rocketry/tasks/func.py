@@ -13,23 +13,7 @@ from rocketry.pybox.pkg import find_package_root
 
 
 def get_module(path, pkg_path=None):
-    if pkg_path:
-        name = '.'.join(
-            path
-            .with_suffix('') # path/to/file/myfile.py --> path.to.file.myfile
-            .parts[len(pkg_path.parts):] # root/myproject/pkg/myfile.py --> myproject.pkg.myfile
-        )
-    else:
-        name = Path(path).name
-
-    spec = importlib.util.spec_from_file_location(name, path.absolute())
-    task_module = importlib.util.module_from_spec(spec)
-
-    try:
-        spec.loader.exec_module(task_module)
-    except Exception as exc:
-        raise ImportError(f"Importing the file '{path}' failed.") from exc
-    return task_module
+    pass
 
 class TempSysPath:
     # TODO: To utils.
@@ -141,26 +125,15 @@ class FuncTask(Task):
     _name_template: str = '{module_name}:{func_name}'
     @property
     def delayed(self):
-        return self._is_delayed
+        pass
 
     @validator('path')
     def validate_path(cls, value: Path, values):
-        name = values['name']
-        if value is not None and not value.is_file():
-            warnings.warn(f"Path {value} does not exists. Task '{name}' may fail.")
-        return value
+        pass
 
     @validator("func")
     def validate_func(cls, value, values):
-        execution = values.get('execution')
-        func = value
-
-        if execution == "process" and getattr(func, "__name__", None) == "<lambda>":
-            raise AttributeError(
-                f"Cannot pickle lambda function '{func}'. "
-                "The function must be pickleable if task's execution is 'process'. "
-            )
-        return value
+        pass
 
     def __init__(self, func=None, **kwargs):
         only_func_set = func is not None and not kwargs
@@ -209,126 +182,37 @@ class FuncTask(Task):
 
     def _set_descr(self, is_delayed:bool):
         "Set description from func doc if desc missing"
-        if self.description is None and hasattr(self.func, "__doc__"):
-            self.description = self.func.__doc__
-        # Set params
-        if not is_delayed:
-            # Not-delayed, setting parameters from the
-            # function signature
-            params = Parameters._from_signature(self.func)
-            self.parameters = params | self.parameters
-        self._is_delayed = is_delayed
+        pass
 
     async def execute(self, **params):
         "Run the actual, given, task"
-        func = self.get_func(cache=self.cache)
-
-        is_async = inspect.iscoroutinefunction(func)
-        if is_async:
-            output = await func(**params)
-        else:
-            output = func(**params)
-        return output
+        pass
 
     def get_func(self, cache=True):
-        if self.func is None:
-            # Add dir of self.path to sys.path so importing from that dir works
-            pkg_path = find_package_root(self.path)
-            root = str(Path(self.path).parent.absolute()) if not pkg_path else str(pkg_path)
-
-            # _task_func is cached to faster performance
-            with TempSysPath([root] + self.sys_paths):
-                task_module = get_module(self.path, pkg_path=pkg_path)
-            task_func = getattr(task_module, self.func_name)
-
-            if cache:
-                self.func = task_func
-            return task_func
-        return self.func
+        pass
 
     def get_default_name(self, func=None, path=None, func_name=None, _name_template=None, **kwargs):
-        if func is None:
-            file = Path(path)
-            module_name = '.'.join(file.parts).replace(".py", "")
-        else:
-            module_name = func.__module__
-            func_name = getattr(func, "__name__", type(func).__name__)
-            if module_name == "__main__":
-                # Showing as 'myfunc'
-                return func_name
-        if _name_template is not None:
-            return _name_template.format(module_name=module_name, func_name=func_name)
-        return f'{module_name}:{func_name}'
+        pass
 
     def process_finish(self, *args, **kwargs):
-        if self._is_delayed:
-            # Deleting the _func so it is refreshed
-            # next time the task is run.
-            self.func = None
-        super().process_finish(*args, **kwargs)
+        pass
 
     def is_delayed(self):
-        return self._is_delayed
+        pass
 
     def get_task_params(self):
-        task_params = super().get_task_params()
-
-        if self._is_delayed:
-            # Get params from the typehints
-            cache = self.path is None
-            func = self.get_func(cache=cache)
-            func_params = Parameters._from_signature(func, task=self, session=self.session)
-            params = func_params | task_params
-        else:
-            params = task_params
-        return params
+        pass
 
     def prefilter_params(self, params):
-        if not self.is_delayed():
-            # Filter the parameters now so that
-            # we pass as little as possible to
-            # pickling. If lazy, we filter after
-            # pickling to handle problems in
-            # pickling functions.
-            return {
-                key: val for key, val in params.items()
-                if key in self.kw_args
-            }
-        return params
+        pass
 
     def postfilter_params(self, params:Parameters):
-        if self._is_delayed:
-            # Was not filtered in prefiltering.
-            return {
-                key: val for key, val in params.items()
-                if key in self.kw_args
-            }
-        return params
+        pass
 
     @property
     def pos_args(self):
-        func = self.get_func()
-        sig = inspect.signature(func)
-        pos_args = [
-            val.name
-            for name, val in sig.parameters.items()
-            if val.kind in (
-                inspect.Parameter.POSITIONAL_ONLY, # NOTE: Python <= 3.8 do not have positional arguments, but maybe in the future?
-                inspect.Parameter.POSITIONAL_OR_KEYWORD # Keyword argument
-            )
-        ]
-        return pos_args
+        pass
 
     @property
     def kw_args(self):
-        func = self.get_func()
-        sig = inspect.signature(func)
-        kw_args = [
-            val.name
-            for name, val in sig.parameters.items()
-            if val.kind in (
-                inspect.Parameter.POSITIONAL_OR_KEYWORD, # Normal argument
-                inspect.Parameter.KEYWORD_ONLY # Keyword argument
-            )
-        ]
-        return kw_args
+        pass

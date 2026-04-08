@@ -76,7 +76,7 @@ class BaseArgument(RedBase):
             Argument that is ready to be passed to a child
             thread or process.
         """
-        return self.get_value(**kwargs)
+        pass
 
     def __eq__(self, other):
         if isinstance(other, type(self)):
@@ -110,9 +110,4 @@ class PipeArg(BaseArgument):
         return iter(self._args)
 
     def get_value(self, **kwargs) -> Any:
-        for arg in self:
-            try:
-                return arg.get_value(**kwargs)
-            except KeyError:
-                continue
-        raise KeyError("No value found")
+        pass

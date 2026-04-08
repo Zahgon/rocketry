@@ -56,19 +56,9 @@ class Dependencies(BaseModel):
             yield from self._get_links(task)
 
     def _get_links(self, task:Task) -> Union[Any, All]:
-        cond = task.start_cond
-        if isinstance(cond, (Any, All)):
-            for subcond in cond:
-                if isinstance(subcond, (DependFinish, DependSuccess, DependFailure)):
-                    req_task = subcond.depend_task
-                    req_task = self.session[req_task]
-                    yield Link(parent=req_task, child=task, relation=type(subcond), type=type(cond))
-        elif isinstance(cond, (DependFinish, DependSuccess, DependFailure)):
-            req_task = cond.depend_task
-            req_task = self.session[req_task]
-            yield Link(req_task, task, relation=type(cond))
+        pass
 
 
 def get_dependencies(session) -> List[Link]:
     "Get list of dependency links"
-    return list(Dependencies(session))
+    pass

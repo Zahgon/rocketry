@@ -25,7 +25,7 @@ class Regex(Expression):
         self.regex = regex
 
     def match(self, item:dict):
-        return bool(re.match(self.regex, self.key.get_value(item)))
+        pass
 
     def __str__(self):
         return f're.match({repr(self.regex)}, {str(self.key)})'

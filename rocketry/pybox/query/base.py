@@ -6,51 +6,15 @@ from rocketry.pybox.time.convert import to_datetime
 class QueryBase:
 
     def _get_value(self, item:dict, oper):
-        return item[oper.name] if isinstance(oper, Key) else oper
+        pass
 
     def filter(self, data:Iterable[dict]) -> Iterator[dict]:
         "Filter iterable of dicts"
-        for dict in data:
-            if self.match(dict):
-                yield dict
+        pass
 
     def to_pykwargs(self):
         """Put the query to simple Python keyword representation"""
-
-        def _get_key_value(left, right):
-            is_left_key = isinstance(left, Key)
-            is_right_key = isinstance(right, Key)
-            if is_left_key and is_right_key:
-                raise ValueError("Both cannot be keys")
-            if is_left_key:
-                return left.name, right
-            if is_right_key:
-                return right.name, left
-            raise ValueError("Neither are keys")
-        py_query = {}
-        qry = self
-        if self == true:
-            return {}
-        if not isinstance(self, All):
-            qry = (self,)
-        for sub_qry in qry:
-            if isinstance(sub_qry, Equal):
-                key, value = _get_key_value(sub_qry.left, sub_qry.right)
-                py_query[key] = value
-            elif isinstance(sub_qry, (GreaterEqual, LessEqual)):
-                key, value = _get_key_value(sub_qry.left, sub_qry.right)
-                past_min_val = py_query.get(key, (None, None))[0]
-                past_max_val = py_query.get(key, (None, None))[1]
-                if isinstance(sub_qry, LessEqual):
-                    min_val = past_min_val
-                    max_val = value
-                elif isinstance(sub_qry, GreaterEqual):
-                    min_val = value
-                    max_val = past_max_val
-                py_query[key] = (min_val, max_val)
-            else:
-                raise TypeError(f"No conversion for type: {type(sub_qry)}")
-        return py_query
+        pass
 
 
 class Key(QueryBase):
@@ -83,7 +47,7 @@ class Key(QueryBase):
         return f'<{self.name}>'
 
     def get_value(self, d:dict):
-        return d[self.name]
+        pass
 
 class Expression(QueryBase):
     """Base class for query expressions"""
@@ -105,11 +69,7 @@ class Expression(QueryBase):
         return Not(self)
 
     def _to_comparable(self, left, right):
-        dt_cls = (datetime.datetime,)
-        is_datetime = isinstance(left, dt_cls) or isinstance(right, dt_cls)
-        if is_datetime:
-            return to_datetime(left), to_datetime(right)
-        return left, right
+        pass
 
 class All(Expression):
 
@@ -117,7 +77,7 @@ class All(Expression):
         self.args = args
 
     def match(self, item:dict):
-        return all(arg.match(item) for arg in self.args)
+        pass
 
     def __iter__(self):
         return iter(self.args)
@@ -135,7 +95,7 @@ class Any(Expression):
         self.args = args
 
     def match(self, item:dict):
-        return any(arg.match(item) for arg in self.args)
+        pass
 
     def __iter__(self):
         return iter(self.args)
@@ -149,7 +109,7 @@ class Not(Expression):
         self.right = right
 
     def match(self, item:dict):
-        return not self.right.match(item)
+        pass
 
     def __str__(self):
         return f'~{self.right}'
@@ -162,10 +122,7 @@ class Equal(Expression):
         self.right = right
 
     def match(self, item:dict):
-        left_value = self._get_value(item, oper=self.left)
-        right_value = self._get_value(item, oper=self.right)
-        left_value, right_value = self._to_comparable(left_value, right_value)
-        return left_value == right_value
+        pass
 
     def __str__(self):
         left, right = self.left, self.right
@@ -180,10 +137,7 @@ class NotEqual(Expression):
         self.right = right
 
     def match(self, item:dict):
-        left_value = self._get_value(item, oper=self.left)
-        right_value = self._get_value(item, oper=self.right)
-        left_value, right_value = self._to_comparable(left_value, right_value)
-        return left_value != right_value
+        pass
 
     def __str__(self):
         left, right = self.left, self.right
@@ -198,10 +152,7 @@ class Greater(Expression):
         self.right = right
 
     def match(self, item:dict):
-        left_value = self._get_value(item, oper=self.left)
-        right_value = self._get_value(item, oper=self.right)
-        left_value, right_value = self._to_comparable(left_value, right_value)
-        return left_value > right_value
+        pass
 
     def __str__(self):
         left, right = self.left, self.right
@@ -216,10 +167,7 @@ class GreaterEqual(Expression):
         self.right = right
 
     def match(self, item:dict):
-        left_value = self._get_value(item, oper=self.left)
-        right_value = self._get_value(item, oper=self.right)
-        left_value, right_value = self._to_comparable(left_value, right_value)
-        return left_value >= right_value
+        pass
 
     def __str__(self):
         left, right = self.left, self.right
@@ -234,10 +182,7 @@ class Less(Expression):
         self.right = right
 
     def match(self, item:dict):
-        left_value = self._get_value(item, oper=self.left)
-        right_value = self._get_value(item, oper=self.right)
-        left_value, right_value = self._to_comparable(left_value, right_value)
-        return left_value < right_value
+        pass
 
     def __str__(self):
         left, right = self.left, self.right
@@ -252,10 +197,7 @@ class LessEqual(Expression):
         self.right = right
 
     def match(self, item:dict):
-        left_value = self._get_value(item, oper=self.left)
-        right_value = self._get_value(item, oper=self.right)
-        left_value, right_value = self._to_comparable(left_value, right_value)
-        return left_value <= right_value
+        pass
 
     def __str__(self):
         left, right = self.left, self.right
@@ -270,7 +212,7 @@ class Boolean(Expression):
         self.value = value
 
     def match(self, item:dict):
-        return bool(self.value)
+        pass
 
 true = Boolean(True)
 false = Boolean(False)

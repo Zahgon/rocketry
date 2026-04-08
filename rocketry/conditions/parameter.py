@@ -37,7 +37,7 @@ class IsEnv(BaseCondition):
         self.env = env
 
     def get_state(self, session=Session()):
-        return session.parameters.get("env", None) == self.env
+        pass
 
 class ParamExists(BaseCondition):
     """Condition to check whether parameter(s) (and their values)
@@ -97,8 +97,8 @@ class ParamExists(BaseCondition):
 
     @classmethod
     def _from_list(cls, l:Union[tuple, list]):
-        return cls(*l)
+        pass
 
     @classmethod
     def _from_key_value(cls, key:str, value):
-        return cls(**{key: value})
+        pass

@@ -34,8 +34,7 @@ class IsPeriod(BaseCondition):
         self.period = period
 
     def get_state(self, session=Session()):
-        now = session._get_datetime_now()
-        return now in self.period
+        pass
 
     def __str__(self):
         if hasattr(self, "_str"):

@@ -28,26 +28,16 @@ TIME_CLASSES = {
 
 # Utility funcs
 def get_between(type_, start, end):
-    type_ = type_.lower()
-    cls = TIME_CLASSES[type_]
-    return cls(start, end)
+    pass
 
 def get_after(type_, start):
-    type_ = type_.lower()
-    cls = TIME_CLASSES[type_]
-    return cls(start, None)
+    pass
 
 def get_before(type_, end):
-    type_ = type_.lower()
-    cls = TIME_CLASSES[type_]
-    return cls(None, end)
+    pass
 
 def get_on(type_, start):
-    type_ = type_.lower()
-    cls = TIME_CLASSES[type_]
-    return cls(start, time_point=True)
+    pass
 
 def get_full_cycle(type_, start=None):
-    type_ = type_.lower()
-    cls = TIME_CLASSES[type_]
-    return cls(start, start)
+    pass

@@ -47,21 +47,15 @@ class TaskLogRecord(MinimalRecord):
 
     @validator("start", pre=True)
     def format_start(cls, value):
-        if value is not None:
-            value = to_datetime(value)
-        return value
+        pass
 
     @validator("end", pre=True)
     def format_end(cls, value):
-        if value is not None:
-            value = to_datetime(value)
-        return value
+        pass
 
     @validator("runtime", pre=True)
     def format_runtime(cls, value):
-        if value is not None:
-            value = to_timedelta(value)
-        return value
+        pass
 
 class MinimalRunRecord(MinimalRecord):
     run_id: Optional[str]

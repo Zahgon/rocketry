@@ -18,7 +18,7 @@ class _FuncTaskCondWrapper(FuncTask):
 
     def _handle_return(self, value):
         # Handle the return value of the function
-        self.session._cond_states[self.name] = value
+        pass
 
 class TaskCond(BaseCondition):
     """Condition which state is defined by a task
@@ -99,18 +99,7 @@ class TaskCond(BaseCondition):
 
     def _set_task(self, *args, **kwargs) -> 'TaskCond':
         "Recreate the condition using args and kwargs"
-        new_self = copy.copy(self)
-
-        new_self.task = _FuncTaskCondWrapper(
-            func=self.func,
-            #on_exists="rename",
-            name=f"_condition-{self._get_func_name(self.func)}",
-            parameters=kwargs,
-            session=self.session,
-            **self.kwds_task
-        )
-
-        return new_self
+        pass
 
     def __call__(self, func: Callable[..., bool]):
         self.func = func
@@ -118,27 +107,10 @@ class TaskCond(BaseCondition):
         return func
 
     def get_state(self, session=Session()):
-        last_success = self.task.last_success
-        task_state = session._cond_states.get(self.task.name, False)
-        active_time = self.active_time
-        if hasattr(active_time, "use_reference"):
-            active_time = active_time.use_reference(session._get_datetime_now())
-        if last_success is not None and last_success not in active_time:
-            # The cooldown period is gone --> setting to default
-            self.state = False
-        else:
-            self.state = task_state
-        return self.state
+        pass
 
     def _set_parsing(self):
-        from rocketry.parse import CondParser
-        self.session._cond_parsers[self.syntax] = CondParser(func=self._set_task, session=self.session, cached=True)
+        pass
 
     def _get_func_name(self, func):
-        func_module = func.__module__
-        func_name = getattr(func, "__name__", type(func).__name__)
-        if func_module == "__main__":
-            # Showing as 'myfunc'
-            return func_name
-        # Showing as 'path.to.module:myfunc'
-        return f"{func_module}:{func_name}"
+        pass

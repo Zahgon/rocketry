@@ -65,124 +65,53 @@ class AnchoredInterval(TimeInterval):
 
     def anchor(self, value, **kwargs):
         "Turn value to nanoseconds relative to scope of the class"
-        if isinstance(value, dict):
-            # {"hour": 10, "minute": 20}
-            return self.anchor_dict(value, **kwargs)
-
-        if isinstance(value, int):
-            # start is considered as unit of the second behind scope
-            return self.anchor_int(value, **kwargs)
-
-        if isinstance(value, float):
-            # start is considered as unit of the second behind scope
-            return self.anchor_float(value, **kwargs)
-
-        if isinstance(value, str):
-            return self.anchor_str(value, **kwargs)
-        raise TypeError(value)
+        pass
 
     def anchor_float(self, i, **kwargs):
         raise ValueError("Float conversion not supported")
 
     def anchor_int(self, i, side=None, time_point=None, **kwargs):
-        if side == "end":
-            return (i + 1) * self._unit_resolution
-        return i * self._unit_resolution
+        pass
 
     def anchor_dict(self, d, **kwargs):
-        comps = self._fixed_components[(self._fixed_components.index(self._scope) + 1):]
-        kwargs = {key: val for key, val in d.items() if key in comps}
-        return to_microseconds(**kwargs)
+        pass
 
     def anchor_dt(self, dt: datetime, **kwargs) -> int:
         "Turn datetime to nanoseconds according to the scope (by removing higher time elements)"
-        components = self.components
-        components = components[components.index(self._scope) + 1:]
-        d = datetime_to_dict(dt)
-        d = {
-            key: val
-            for key, val in d.items()
-            if key in components
-        }
-
-        return to_microseconds(**d)
+        pass
 
     @classmethod
     def create_range(cls, start:Union[str, int]=None, end:Union[str, int]=None, step:int=None):
-        if isinstance(start, str):
-            start = cls._unit_mapping[start.lower()]
-        if isinstance(end, str):
-            end = cls._unit_mapping[end.lower()]
-
-        periods = tuple(
-            cls.at(step)
-            for step in cls._unit_names[start:end:step]
-        )
-        return Any(*periods)
+        pass
 
     def set_start(self, val):
-        if val is None:
-            ms = 0
-        else:
-            ms = self.anchor(val, side="start")
-        self._validate(ms, orig=val)
-        object.__setattr__(self, "_start", ms)
-        object.__setattr__(self, "_start_orig", val)
+        pass
 
     def set_end(self, val, right_closed=False, time_point=False, starting=False):
-        if time_point and val is None:
-            # Interval is "at" type, ie. on monday, at 10:00 (10:00 - 10:59:59)
-            ms = self.to_timepoint(self._start)
-        elif starting and val is None:
-            ms = self._start
-        elif val is None:
-            ms = self._scope_max
-        else:
-            ms = self.anchor(val, side="end", time_point=time_point)
-
-        if right_closed:
-            # We use left closed in intervals so we add one unit to make it closed
-            # given the end argument, ie. if "09:00 to 10:00" excludes 10:00
-            # we can include it by adding one nanosecond to 10:00
-            ms += 1
-        self._validate(ms, orig=val)
-        object.__setattr__(self, "_end", ms)
-        object.__setattr__(self, "_end_orig", val)
+        pass
 
     def to_timepoint(self, ms:int):
         "Turn microseconds to the period's timepoint"
-        # Ie. Monday --> Monday 00:00 to Monday 24:00
-        # By default assumes linear scale (like week)
-        # but can be overridden for non linear such as year
-        end_ms = ms + self._unit_resolution
-        if end_ms >= self._scope_max:
-            # Over period
-            end_ms -= self._scope_max
-        return end_ms
+        pass
 
     def _validate(self, n:int, orig):
-        if n < 0 or n > self._scope_max:
-            raise ValueError(f"Out of bound: {repr(orig)}")
+        pass
 
     @property
     def start(self):
-        delta = to_timedelta(self._start, unit="microsecond")
-        repr_scope = self.components[self.components.index(self._scope) + 1]
-        return timedelta_to_str(delta, default_scope=repr_scope)
+        pass
 
     @start.setter
     def start(self, val):
-        self.set_start(val)
+        pass
 
     @property
     def end(self):
-        delta = to_timedelta(self._end, unit="microsecond")
-        repr_scope = self.components[self.components.index(self._scope) + 1]
-        return timedelta_to_str(delta, default_scope=repr_scope)
+        pass
 
     @end.setter
     def end(self, val):
-        self.set_end(val)
+        pass
 
     @abstractmethod
     def anchor_str(self, s, **kwargs) -> int:
@@ -211,194 +140,43 @@ class AnchoredInterval(TimeInterval):
 
     def is_full(self):
         "Whether every time belongs to the period (but there is still distinct intervals)"
-        return (self._start == self._end) or (self._start == 0 and self._end == self._scope_max)
+        pass
 
     def get_scope_back(self, dt):
         "Override if offsetting back is different than forward"
-        return self._scope_max
+        pass
 
     def get_scope_forward(self, dt):
         "Override if offsetting back is different than forward"
-        return self._scope_max
+        pass
 
     def rollstart(self, dt):
         "Roll forward to next point in time that on the period"
-        if dt in self:
-            return dt
-        return self.next_start(dt)
+        pass
 
     def rollend(self, dt):
         "Roll back to previous point in time that is on the period"
-        if dt in self:
-            return dt
-        return self.prev_end(dt)
+        pass
 
     def next_start(self, dt):
         "Get next start point of the period"
-        ms = self.anchor_dt(dt) # In relative nanoseconds (removed more accurate than scope)
-        ms_start = self._start
-        ms_end = self._end
-
-        if ms < ms_start:
-            # not in period, over night
-            #                     dt
-            #  -->----------<----------->--------------<-
-            #  start   |   end        start     |     end
-
-            # not in period, earlier than start
-            #          dt
-            # --<---------->-----------<-------------->--
-            #  end   |   start        end    |      start
-
-            # in period, over night, earlier than start
-            #            dt
-            #  -->----------<----------->--------------<-
-            #  start   |   end        start     |     end
-            offset = to_timedelta(int(ms_start) - int(ms), unit="microsecond")
-        else:
-            # not in period, later than start
-            #      dt
-            # --<---------->-----------<-------------->--
-            #  end   |   start        end    |      start
-
-            # in period, over night, later than start
-            #       dt
-            #  -->----------<----------->--------------<-
-            #  start   |   end        start     |     end
-
-            # in period
-            #                    dt
-            # --<---------->-----------<-------------->--
-            #  end   |   start        end    |      start
-            ms_scope = self.get_scope_forward(dt)
-            offset = to_timedelta(int(ms_start) - int(ms) + ms_scope, unit="microsecond")
-        return dt + offset
+        pass
 
     def next_end(self, dt):
         "Get next end point of the period"
-        ms = self.anchor_dt(dt) # In relative nanoseconds (removed more accurate than scope)
-        ms_start = self._start
-        ms_end = self._end
-
-        if ms < ms_end:
-            # in period
-            #                    dt
-            # --<---------->-----------<-------------->--
-            #  end   |   start        end    |      start
-
-            # in period, over night, earlier than end
-            #            dt
-            #  -->----------<----------->--------------<-
-            #  start   |   end        start     |     end
-
-            # not in period, earlier than end
-            #          dt
-            # --<---------->-----------<-------------->--
-            #  end   |   start        end    |      start
-            offset = to_timedelta(int(ms_end) - int(ms), unit="microsecond")
-        else:
-            # not in period, over night
-            #                     dt
-            #  -->----------<----------->--------------<-
-            #  start   |   end        start     |     end
-
-            # not in period, later than end
-            #      dt
-            # --<---------->-----------<-------------->--
-            #  end   |   start        end    |      start
-
-            # in period, over night, later than end
-            #       dt
-            #  -->----------<----------->--------------<-
-            #  start   |   end        start     |     end
-            ms_scope = self.get_scope_forward(dt)
-            offset = to_timedelta(int(ms_end) - int(ms) + ms_scope, unit="microsecond")
-        return dt + offset
+        pass
 
     def prev_start(self, dt):
         "Get previous start point of the period"
-        ms = self.anchor_dt(dt) # In relative nanoseconds (removed more accurate than scope)
-        ms_start = self._start
-
-        if ms < ms_start:
-            # not in period, over night
-            #                     dt
-            #  -->----------<----------->--------------<-
-            #  start   |   end        start     |     end
-
-            # not in period, earlier than start
-            #          dt
-            # --<---------->-----------<-------------->--
-            #  end   |   start        end    |      start
-
-            # in period, over night, earlier than start
-            #            dt
-            #  -->----------<----------->--------------<-
-            #  start   |   end        start     |     end
-            ms_scope = self.get_scope_back(dt)
-            offset = to_timedelta(int(ms_start) - int(ms) - ms_scope, unit="microsecond")
-        else:
-            # not in period, later than start
-            #      dt
-            # --<---------->-----------<-------------->--
-            #  end   |   start        end    |      start
-
-            # in period, over night, later than start
-            #       dt
-            #  -->----------<----------->--------------<-
-            #  start   |   end        start     |     end
-
-            # in period
-            #                    dt
-            # --<---------->-----------<-------------->--
-            #  end   |   start        end    |      start
-            offset = to_timedelta(int(ms_start) - int(ms), unit="microsecond")
-        return dt + offset
+        pass
 
     def prev_end(self, dt):
         "Get pervious end point of the period"
-        ms = self.anchor_dt(dt) # In relative nanoseconds (removed more accurate than scope)
-        ms_end = self._end
-
-        if ms < ms_end:
-            # in period
-            #                    dt
-            # --<---------->-----------<-------------->--
-            #  end   |   start        end    |      start
-
-            # in period, over night, earlier than end
-            #            dt
-            #  -->----------<----------->--------------<-
-            #  start   |   end        start     |     end
-
-            # not in period, earlier than end
-            #          dt
-            # --<---------->-----------<-------------->--
-            #  end   |   start        end    |      start
-            ms_scope = self.get_scope_back(dt)
-            offset = to_timedelta(int(ms_end) - int(ms) - ms_scope, unit="microsecond")
-        else:
-            # not in period, over night
-            #                     dt
-            #  -->----------<----------->--------------<-
-            #  start   |   end        start     |     end
-
-            # not in period, later than end
-            #      dt
-            # --<---------->-----------<-------------->--
-            #  end   |   start        end    |      start
-
-            # in period, over night, later than end
-            #       dt
-            #  -->----------<----------->--------------<-
-            #  start   |   end        start     |     end
-            offset = to_timedelta(int(ms_end) - int(ms), unit="microsecond")
-
-        return dt + offset
+        pass
 
     def repr_ms(self, n:int):
         "Microseconds to representative format"
-        return repr(n)
+        pass
 
     def __repr__(self):
         cls_name = type(self).__name__

@@ -12,7 +12,7 @@ class Restart(Task):
         raise SchedulerRestart()
 
     def get_default_name(self, **kwargs):
-        return "restart"
+        pass
 
 
 class ShutDown(Task):
@@ -25,4 +25,4 @@ class ShutDown(Task):
         raise SchedulerExit()
 
     def get_default_name(self, **kwargs):
-        return "shutdown"
+        pass

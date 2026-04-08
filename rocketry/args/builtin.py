@@ -33,7 +33,7 @@ class SimpleArg(BaseArgument):
         self._value = value
 
     def get_value(self, task=None, **kwargs) -> Any:
-        return self._value
+        pass
 
 class Arg(BaseArgument):
     """A simple argument got from the session
@@ -49,14 +49,7 @@ class Arg(BaseArgument):
         self.default = default
 
     def get_value(self, task=None, session=None, **kwargs) -> Any:
-        if session is None:
-            session = task.session
-        try:
-            return session.parameters._get(self.key, task=task, session=session, **kwargs)
-        except KeyError:
-            if self.default is NOTSET:
-                raise
-            return self.default
+        pass
 
     def __str__(self):
         return self.key
@@ -76,15 +69,7 @@ class Session(BaseArgument):
         self.default = default
 
     def get_value(self, task=None, session=None, scheduler=None, **kwargs) -> Any:
-        if session is not None:
-            return session
-        if scheduler is not None:
-            return scheduler.session
-        if task is not None:
-            return task.session
-        if self.default is not NOTSET:
-            return self.default
-        raise TypeError("Missing session")
+        pass
 
     def __repr__(self):
         return 'session'
@@ -97,17 +82,7 @@ class Task(BaseArgument):
         self.default = default
 
     def get_value(self, task=None, session=Session(default=None), **kwargs) -> Any:
-        if self.name is None:
-            # Assuming "task" is actual task
-            is_task_cls = isinstance(task, BaseTask)
-            if is_task_cls:
-                return task
-            elif self.default is not NOTSET:
-                return self.default
-            raise TypeError(f"Expected {BaseTask}, got {type(task)}")
-        if session is None:
-            session = task.session
-        return session[self.name]
+        pass
 
     def __repr__(self):
         return f'Task({repr(self.name) if self.name is not None else ""})'
@@ -116,22 +91,19 @@ class Config(BaseArgument):
     "Argument that represents the session config"
 
     def get_value(self, session=Session(), **kwargs):
-        return session.config
+        pass
 
 class TaskLogger(BaseArgument):
     "Argument that represents the task logger (adapter)"
 
     def get_value(self, session=Session(default=None), task=Task(default=None), **kwargs) -> Any:
-        logger_name = session.config.task_logger_basename if session is not None else 'rocketry.task'
-        task_logger = logging.getLogger(logger_name)
-        return TaskAdapter(task_logger, task=task)
+        pass
 
 class SchedulerLogger(BaseArgument):
     "Argument that represents the scheduler logger"
 
     def get_value(self, session=Session(default=None), **kwargs) -> Any:
-        logger_name = session.config.scheduler_logger_basename if session is not None else 'rocketry.scheduler'
-        return logging.getLogger(logger_name)
+        pass
 
 class Return(BaseArgument):
     """A return argument
@@ -169,18 +141,7 @@ class Return(BaseArgument):
         self.default = default
 
     def get_value(self, task=None, session=None, **kwargs) -> Any:
-        if session is None:
-            session = task.session
-        try:
-            input_task = session[self.task_name]
-        except KeyError:
-            raise ValueError(f"Task {repr(self.task_name)} does not exists. Cannot get return value")
-        try:
-            return session.returns[input_task]
-        except KeyError:
-            if self.default is NOTSET:
-                raise KeyError(f"Return value not found for {repr(task)}")
-            return self.default
+        pass
 
     def __repr__(self):
         return f'Return({repr(self.task_name)}{"" if self.default is None else ", default=" + repr(self.default)})'
@@ -240,7 +201,7 @@ class FuncArg(BaseArgument):
         self.kwargs = kwargs
 
     def get_value(self, **kwargs):
-        return self(**kwargs)
+        pass
 
     def __call__(self, **kwargs):
         param_kwargs = Parameters._from_signature(self.func)
@@ -248,12 +209,7 @@ class FuncArg(BaseArgument):
         return self.func(*self.args, **params, **self.kwargs)
 
     def stage(self, **kwargs):
-        session = kwargs['session']
-        materialize = self.materialize if self.materialize is not None else session.config.param_materialize
-
-        if materialize == "pre":
-            return self.get_value(**kwargs)
-        return self
+        pass
 
     def __repr__(self):
         cls_name = type(self).__name__
@@ -262,11 +218,7 @@ class FuncArg(BaseArgument):
 class TerminationFlag(BaseArgument):
 
     def get_value(self, task=None, session=None, terminate_event=None, **kwargs) -> Any:
-        execution = task.execution
-        if execution in ("process", "main"):
-            warnings.warn(f"Termination flag passed to non-threaded task. Task with 'execution_type={execution}' cannot use termination flag.")
-            return threading.Event()
-        return terminate_event
+        pass
 
     def __repr__(self):
         return 'TerminationFlag()'
@@ -282,12 +234,7 @@ class EnvArg(BaseArgument):
         self.default = default
 
     def get_value(self, **kwargs) -> Any:
-        try:
-            return os.environ[self.var]
-        except KeyError:
-            if self.default is NOTSET:
-                raise
-            return self.default
+        pass
 
 class CliArg(BaseArgument):
     """Argument that has the value of a command line argument"""
@@ -299,20 +246,10 @@ class CliArg(BaseArgument):
         self.default = default
 
     def get_value(self, **kwargs) -> Any:
-        return self._get_arg(self.cli_args)
+        pass
 
     def _get_arg(self, args:list):
-        arg_name = self.param
-        for i, arg in enumerate(args):
-            if arg == arg_name:
-                break
-        else:
-            if self.default is NOTSET:
-                raise KeyError("CLI argument not found")
-            return self.default
-        return args[i+1]
+        pass
 
 def argument(**kwargs):
-    def wrapper(func):
-        return FuncArg(func, **kwargs)
-    return wrapper
+    pass

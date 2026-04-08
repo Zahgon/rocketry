@@ -14,10 +14,7 @@ class Private(BaseArgument):
         self.__value = value
 
     def get_value(self, task=None, **kwargs):
-        if task is None:
-            return self.string_hidden
-        # Called for task --> must pass the actual value
-        return self.__value
+        pass
 
     def __eq__(self, other):
         if isinstance(other, Private):

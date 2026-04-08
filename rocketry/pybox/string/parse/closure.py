@@ -22,67 +22,15 @@ class ClosureParser:
 
     def to_list(self, string):
         "Turn the string to (nested) list of strings of closures"
-        # "1 * (21 + (211 - 212) / 22) ^ 3 * (21 + (211 - 212) / 22)"
-        # --> ("1 * ", ("21 + ", ("211 - 212",), " / 22"), " ^ 3")
-        res = []
-
-        len_open = len(self.opening)
-        len_close = len(self.closing)
-        while self.count(string):
-
-            start, end = self.find_outer_indices(string)
-
-            # Add left residual
-            if string[:start]:
-                res.append(string[:start])
-
-            substr = string[slice(start + len_open, end)]
-            subres = self.to_list(substr)
-            res.append(subres)
-            string = string[end+len_close:]
-
-        # Add residual
-        if string:
-            res.append(string)
-        return res
+        pass
 
     def find_outer_indices(self, string, start=None):
         "Find indices of next outer closure (ie. '(... (...) ...)')"
-        # Start of the fetch (searches from left to right)
-        offset = len(self.opening)
-        start = 0 if start is None else start
-        start -= offset
-
-        openings = 0
-        closings = 0
-        while openings != closings or openings == 0:
-
-            index, next_closure = self._get_next_element(string, start + offset)
-
-            if next_closure == self.opening:
-                openings += 1
-                if openings == 1:
-                    opening = index
-                offset = len(self.opening)
-            elif next_closure == self.closing:
-                closings += 1
-                closing = index
-                offset = len(self.closing)
-
-            start = index
-
-        return (opening, closing)
+        pass
 
     def count(self, string):
         "Count number of closures in the string"
-        return string.count(self.opening)
+        pass
 
     def _get_next_element(self, string, start=None, end=None):
-        closures = (self.opening, self.closing)
-        indexes = {
-            string.index(substr, start, end): substr
-            for substr in closures
-            if substr in string[start:end]
-        }
-        minimum = min(indexes)
-        return minimum, indexes[minimum]
+        pass

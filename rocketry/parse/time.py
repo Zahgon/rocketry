@@ -4,8 +4,7 @@ from ._time import parse_time_string
 from .utils import ParserPicker
 
 def _parse_time_string(s:str, **kwargs):
-    time = parse_time_string(s, **kwargs)
-    return time
+    pass
 
 parse_time = ParserPicker(
     {

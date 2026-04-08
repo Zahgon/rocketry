@@ -61,8 +61,7 @@ class TimeCondWrapper(BaseCondition):
         return self._get_cond(period)
 
     def observe(self, **kwargs):
-        cond = self.get_cond()
-        return cond.observe(**kwargs)
+        pass
 
     def get_cond(self):
         "Get condition the wrapper itself represents"
@@ -85,38 +84,37 @@ class TimeActionWrapper(BaseCondition):
         self.task = task
 
     def observe(self, **kwargs):
-        cond = self.get_cond()
-        return cond.observe(**kwargs)
+        pass
 
     def __call__(self, task):
         return TimeActionWrapper(self.cls_cond, task=task)
 
     @property
     def this_minute(self):
-        return self._get_wrapper(TimeOfMinute)
+        pass
 
     @property
     def this_hour(self):
-        return self._get_wrapper(TimeOfHour)
+        pass
 
     @property
     def this_day(self):
-        return self._get_wrapper(TimeOfDay)
+        pass
 
     @property
     def this_week(self):
-        return self._get_wrapper(TimeOfWeek)
+        pass
 
     @property
     def this_month(self):
-        return self._get_wrapper(TimeOfMonth)
+        pass
 
     @property
     def today(self):
-        return self.this_day
+        pass
 
     def _get_wrapper(self, cls_period):
-        return TimeCondWrapper(cls_cond=self.cls_cond, cls_period=cls_period, task=self.task)
+        pass
 
     def get_cond(self):
         "Get condition the wrapper represents"
@@ -128,7 +126,7 @@ class RetryWrapper(BaseCondition):
         return Retry(n)
 
     def observe(self, **kwargs):
-        return self.get_cond().observe(**kwargs)
+        pass
 
     def get_cond(self):
         "Get condition the wrapper represents"
@@ -140,7 +138,7 @@ class RunningWrapper(BaseCondition):
         self.task = task
 
     def observe(self, **kwargs):
-        return self.get_cond().observe(**kwargs)
+        pass
 
     def __call__(self, task=None, more_than=None, less_than=None):
         if more_than is not None or less_than is not None or task is None:
@@ -310,4 +308,4 @@ def scheduler_cycles(more_than:int=None, less_than:int=None):
 # ------
 
 def condition():
-    return FuncCond(syntax=None, decor_return_func=False)
+    pass

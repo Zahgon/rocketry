@@ -52,13 +52,7 @@ class Parameters(RedBase, Mapping): # Mapping so that mytask(**Parameters(...)) 
         # Get parameters from a function signature
         # ie.
         # def myfunc(task=Task(), session=Session()): ...
-        func_params = inspect.signature(__func).parameters
-        params = cls()
-        for name, param in func_params.items():
-            default = param.default
-            if isinstance(default, BaseArgument):
-                params[name] = default
-        return params
+        pass
 
 # For mapping interface
     def get(self, key, default=None):
@@ -68,11 +62,7 @@ class Parameters(RedBase, Mapping): # Mapping so that mytask(**Parameters(...)) 
             return default
 
     def _get(self, __item, **kwargs):
-        item = __item
-        if callable(item) and hasattr(item, "__rocketry__") and "param_name" in item.__rocketry__:
-            item = item.__rocketry__['param_name']
-        value = self._params[item]
-        return value if not isinstance(value, BaseArgument) else value.get_value(**kwargs)
+        pass
 
     def __iter__(self):
         return iter(self._params)
@@ -88,28 +78,14 @@ class Parameters(RedBase, Mapping): # Mapping so that mytask(**Parameters(...)) 
         """Turn arguments to their values before passed
         to child processes/threads.
         """
-        self._params = {
-            key:
-                value
-                if not isinstance(value, BaseArgument)
-                else value.stage(*args, **kwargs)
-            for key, value in self._params.items()
-        }
-        return self
+        pass
 
     def materialize(self, *args, **kwargs):
         """Turn arguments to their values (after passed
         to child processes/threads). These should be their
         final values.
         """
-
-        return {
-            key:
-                value
-                if not isinstance(value, BaseArgument)
-                else value.get_value(*args, **get_kwargs(value.get_value, **kwargs))
-            for key, value in self._params.items()
-        }
+        pass
 
     def __setitem__(self, key, item):
         "Set parameter value"
@@ -130,21 +106,7 @@ class Parameters(RedBase, Mapping): # Mapping so that mytask(**Parameters(...)) 
             Key or the name of the argument,
             by default the name of the function
         """
-        from rocketry.args import FuncArg
-        if _func is None:
-            return partial(self.param_func, key=key)
-
-        if key is None:
-            key = _func.__name__
-
-        kwargs = filter_keyword_args(_func, session=self.session)
-        arg = FuncArg(_func, **kwargs)
-        self[key] = arg
-
-        # NOTE, we return the func for not to anger the picking
-        # gods. We are in deep shit with subprocesses otherwise.
-        # See: https://bugs.python.org/issue1121475
-        return _func
+        pass
 
     def __repr__(self):
         cls_name = type(self).__name__
@@ -191,26 +153,22 @@ class Parameters(RedBase, Mapping): # Mapping so that mytask(**Parameters(...)) 
         return self._params.items()
 
     def keys(self):
-        return self._params.keys()
+        pass
 
     def clear(self):
         "Empty the parameters"
-        self._params = {}
+        pass
 
     def copy(self):
-        return Parameters(self._params.copy())
+        pass
 
     def to_dict(self):
-        return self._params
+        pass
 
     def to_json(self):
         "Put parameters to dict that is JSON serializable"
-        return {
-            key: val if hasattr(val, "to_json") else repr(val)
-            for key, val in self._params.items()
-        }
+        pass
 
 def get_kwargs(__func, **kwargs) -> dict:
     "Get function arguments"
-    sig_kwargs = Parameters._from_signature(__func).materialize(**kwargs)
-    return {**sig_kwargs, **kwargs}
+    pass

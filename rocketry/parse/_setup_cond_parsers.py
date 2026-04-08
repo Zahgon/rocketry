@@ -19,32 +19,13 @@ from rocketry.conds import (
 
 def _from_period_task_has(cls, span_type=None, inverse=False, **kwargs):
 
-    period_func = {
-        "between": get_between,
-        "after": get_after,
-        "before": get_before,
-        "starting": get_full_cycle,
-        None: get_full_cycle,
-        "every": TimeDelta,
-        "on": get_on,
-
-        "past": TimeDelta,
-    }[span_type]
-
-    task = kwargs.pop("task", None)
-    period = period_func(**kwargs)
-
-    cls_kwargs = {"task": task} if task is not None else {}
-    if inverse:
-        return Not(cls(period=period, **cls_kwargs))
-    return cls(period=period, **cls_kwargs)
+    pass
 
 
 def _set_is_period_parsing():
 
     def _get_is_period(period_constructor, *args, **kwargs):
-        period = period_constructor(*args, **kwargs)
-        return IsPeriod(period=period)
+        pass
 
     cond_parsers = Session._cls_cond_parsers
     time_parsers = Session._time_parsers

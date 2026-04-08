@@ -10,8 +10,7 @@ class SchedulerCycles(BaseComparable):
     """
 
     def get_measurement(self, session=Session()) -> int:
-        n_cycles = session.scheduler.n_cycles
-        return n_cycles
+        pass
 
     def __str__(self):
         if hasattr(self, "_str"):
@@ -55,9 +54,7 @@ class SchedulerStarted(BaseCondition):
         super().__init__()
 
     def get_state(self, session=Session()) -> bool:
-        start, end = get_period_span(self.period, session=session)
-        dt = session.scheduler.startup_time
-        return start <= dt <= end
+        pass
 
     def __str__(self):
         if hasattr(self, "_str"):

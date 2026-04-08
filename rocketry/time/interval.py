@@ -27,17 +27,14 @@ class TimeOfSecond(AnchoredInterval):
     _unit_names: ClassVar[List[str]] = [str(i) for i in range(1000)] # 00, 01 etc. till 59
 
     def anchor_float(self, i, **kwargs):
-        return to_microseconds(millisecond=i)
+        pass
 
     def anchor_int(self, i, **kwargs):
-        if not 0 <= i <= 1000:
-            raise ValueError(f"Invalid value: {i}. Allowed: 0-1000")
-        return super().anchor_int(i, **kwargs)
+        pass
 
     def anchor_str(self, s, **kwargs):
         # ie. 30.123
-        res = float(s)
-        return to_microseconds(millisecond=res)
+        pass
 
 @dataclass(frozen=True, init=False)
 class TimeOfMinute(AnchoredInterval):
@@ -54,21 +51,14 @@ class TimeOfMinute(AnchoredInterval):
     _unit_names: ClassVar[List[str]] = [f"{i:02d}" for i in range(60)] # 00, 01 etc. till 59
 
     def anchor_float(self, i, **kwargs):
-        return to_microseconds(second=i)
+        pass
 
     def anchor_int(self, i, **kwargs):
-        if not 0 <= i <= 59:
-            raise ValueError(f"Invalid value: {i}. Allowed: 0-59")
-        return super().anchor_int(i, **kwargs)
+        pass
 
     def anchor_str(self, s, **kwargs):
         # ie. 30.123
-        res = re.search(r"(?P<second>[0-9][0-9])([.](?P<microsecond>[0-9]{0,6}))?", s, flags=re.IGNORECASE)
-        if res:
-            res = res.groupdict()
-            if res["microsecond"] is not None:
-                res["microsecond"] = res["microsecond"].ljust(6, "0")
-            return to_microseconds(**{key: int(val) for key, val in res.items() if val is not None})
+        pass
 
 
 @dataclass(frozen=True, init=False)
@@ -88,25 +78,11 @@ class TimeOfHour(AnchoredInterval):
     _unit_names: ClassVar[List[str]] = [f"{i:02d}:00" for i in range(60)] # 00:00, 01:00 etc. till 59:00
 
     def anchor_int(self, i, **kwargs):
-        if not 0 <= i <= 59:
-            raise ValueError(f"Invalid minute: {i}. Minute is from 0 to 59")
-        return super().anchor_int(i, **kwargs)
+        pass
 
     def anchor_str(self, s, **kwargs):
         # ie. 12:30.123
-        res = re.search(r"(?P<minute>[0-9][0-9]):(?P<second>[0-9][0-9])([.](?P<microsecond>[0-9]{0,6}))?", s, flags=re.IGNORECASE)
-        if res:
-            res = res.groupdict()
-            if res["microsecond"] is not None:
-                res["microsecond"] = res["microsecond"].ljust(6, "0")
-            return to_microseconds(**{key: int(val) for key, val in res.items() if val is not None})
-
-        res = re.search(r"(?P<n>[0-4]) ?(quarter|q)", s, flags=re.IGNORECASE)
-        if res:
-            # ie. "1 quarter"
-            n_quarters = int(res["n"])
-            return (self._scope_max + 1) / 4 * n_quarters - 1
-        raise ValueError(f"Invalid value: {repr(s)}")
+        pass
 
 @dataclass(frozen=True, init=False)
 class TimeOfDay(AnchoredInterval):
@@ -125,26 +101,15 @@ class TimeOfDay(AnchoredInterval):
     _unit_names: ClassVar[List[str]] = [f"{i:02d}:00" for i in range(24)] # 00:00, 01:00, 02:00 etc. till 23:00
 
     def anchor_int(self, i, **kwargs):
-        if not 0 <= i <= 23:
-            raise ValueError(f"Invalid hour: {i}. Day is from 00 to 23")
-        return super().anchor_int(i, **kwargs)
+        pass
 
     def anchor_str(self, s, **kwargs):
         # ie. "10:00:15"
-        dt = dateutil.parser.parse(s)
-        d = datetime_to_dict(dt)
-        components = ("hour", "minute", "second", "microsecond")
-        return to_microseconds(**{key: int(val) for key, val in d.items() if key in components})
+        pass
 
     def anchor_dt(self, dt, **kwargs):
         "Turn datetime to microseconds according to the scope (by removing higher time elements)"
-        d = datetime_to_dict(dt)
-        d = {
-            key: val
-            for key, val in d.items()
-            if key in ("hour", "minute", "second", "microsecond")
-        }
-        return to_microseconds(**d)
+        pass
 
 @dataclass(frozen=True, init=False)
 class TimeOfWeek(AnchoredInterval):
@@ -180,40 +145,16 @@ class TimeOfWeek(AnchoredInterval):
         # The axis is from 0 to 6 times microseconds per day
         # but if start/end is passed as int, it's considered from 1-7
         # (Monday is 1)
-        if not 1 <= i <= 7:
-            raise ValueError("Invalid day of week. Week day is from 1 (Monday) to 7 (Sunday).")
-        return super().anchor_int(i-1, **kwargs)
+        pass
 
     def anchor_str(self, s, side=None, **kwargs):
         # Allowed:
         #   "Mon", "Monday", "Mon 10:00:00"
-        res = re.search(r"(?P<dayofweek>[a-z]+) ?(?P<time>.*)", s, flags=re.IGNORECASE)
-        comps = res.groupdict()
-        dayofweek = comps.pop("dayofweek")
-        time = comps.pop("time")
-        try:
-            nth_day = self._unit_mapping[dayofweek.lower()]
-        except KeyError:
-            raise ValueError(f"Invalid day of week: {dayofweek}")
-
-        # TODO: TimeOfDay.anchor_str as function
-        if not time:
-            microseconds = to_microseconds(day=1) if side == "end" else 0
-        else:
-            microseconds = TimeOfDay().anchor_str(time)
-
-        return to_microseconds(day=1) * nth_day + microseconds
+        pass
 
     def anchor_dt(self, dt, **kwargs):
         "Turn datetime to microseconds according to the scope (by removing higher time elements)"
-        d = datetime_to_dict(dt)
-        d = {
-            key: val
-            for key, val in d.items()
-            if key in ("hour", "minute", "second", "microsecond")
-        }
-        dayofweek = dt.weekday()
-        return to_microseconds(**d) + dayofweek * to_microseconds(day=1)
+        pass
 
 
 @dataclass(frozen=True, init=False)
@@ -239,62 +180,23 @@ class TimeOfMonth(AnchoredInterval):
     # TODO: ceil end and implement reversion (last 5th day)
 
     def anchor_int(self, i, **kwargs):
-        if not 1 <= i <= 31:
-            raise ValueError("Invalid day of month. Day of month can be from 1 to 31")
-        # We allow passing days from 1-31 but the axis is built on starting from zero
-        i -= 1
-        return super().anchor_int(i, **kwargs)
+        pass
 
     def anchor_str(self, s, side=None, **kwargs):
         # Allowed:
         #   "5th", "1st", "5", "3rd 12:30:00"
         #   TODO: "first 5th", "last 5th", "last 3rd 10:00:00"
-        res = re.search(r"(?P<dayofmonth>[0-9]+)(st|nd|rd|th|[.])? ?(?P<time>.*)", s, flags=re.IGNORECASE)
-        comps = res.groupdict()
-        dayofmonth = comps.pop("dayofmonth")
-        time = comps.pop("time")
-        nth_day = int(dayofmonth)
-
-        # TODO: TimeOfDay.anchor_str as function
-        ceil_time = not time and side == "end"
-        if ceil_time:
-            # If time is not defined and the end
-            # is being anchored, the time is ceiled.
-
-            # If one says 'thing X was organized between
-            # 15th and 17th of July', the sentence
-            # includes 17th till midnight.
-            microseconds = to_microseconds(day=1)
-        elif time:
-            microseconds = TimeOfDay().anchor_str(time)
-        else:
-            microseconds = 0
-
-        return to_microseconds(day=1) * (nth_day - 1) + microseconds
+        pass
 
     def anchor_dt(self, dt, **kwargs):
         "Turn datetime to microseconds according to the scope (by removing higher time elements)"
-        d = datetime_to_dict(dt)
-        d = {
-            key: val
-            for key, val in d.items()
-            if key in ("day", "hour", "minute", "second", "microsecond")
-        }
-        if "day" in d:
-            # Day (of month) does not start from 0 (but from 1)
-            d["day"] = d["day"] - 1
-
-        return to_microseconds(**d)
+        pass
 
     def get_scope_forward(self, dt):
-        n_days = calendar.monthrange(dt.year, dt.month)[1]
-        return to_microseconds(day=1) * n_days
+        pass
 
     def get_scope_back(self, dt):
-        month = 12 if dt.month == 1 else dt.month - 1
-        year = dt.year - 1 if dt.month == 1 else dt.year
-        n_days = calendar.monthrange(year, month)[1]
-        return to_microseconds(day=1) * n_days
+        pass
 
 @dataclass(frozen=True, init=False)
 class TimeOfYear(AnchoredInterval):
@@ -347,59 +249,20 @@ class TimeOfYear(AnchoredInterval):
     def anchor_str(self, s, side=None, **kwargs):
         # Allowed:
         #   "January", "Dec", "12", "Dec last 5th 10:00:00"
-        res = re.search(r"(?P<monthofyear>[a-z]+) ?(?P<day_of_month>.*)", s, flags=re.IGNORECASE)
-        comps = res.groupdict()
-        monthofyear = comps.pop("monthofyear") # This is jan, january
-        day_of_month_str = comps.pop("day_of_month")
-        nth_month = self._unit_mapping[monthofyear.lower()]
-
-        ceil_time = not day_of_month_str and side == "end"
-        if ceil_time:
-            # If time is not defined and the end
-            # is being anchored, the time is ceiled.
-
-            # If one says 'thing X was organized between
-            # May and June', the sentence includes
-            # time between 1st of May to 30th of June.
-            return self._month_start_mapping[nth_month+1] - 1
-        if day_of_month_str:
-            microseconds = TimeOfMonth().anchor_str(day_of_month_str)
-        else:
-            microseconds = 0
-
-        return self._month_start_mapping[nth_month] + microseconds
+        pass
 
     def to_timepoint(self, ms:int):
         "Turn microseconds to the period's timepoint"
-        # Ie. Monday --> Monday 00:00 to Monday 24:00
-        # By default assumes linear scale (like week)
-        # but can be overridden for non linear such as year
-        month_num = self._year_start_mapping[ms]
-        return self._month_start_mapping[month_num + 1] - 1
+        pass
 
     def anchor_int(self, i, side=None, **kwargs):
         # i is the month (Jan = 1)
         # The axis is from 0 to 365 * microseconds per day
-        if not 1 <= i <= 12:
-            raise ValueError(f"Invalid month: {i} (Jan is 1 and Dec is 12)")
-        i -= 1
-        if side == "end":
-            return self._month_start_mapping[i+1] - 1
-        return self._month_start_mapping[i]
+        pass
 
     def anchor_dt(self, dt, **kwargs):
         "Turn datetime to microseconds according to the scope (by removing higher time elements)"
-        dt_dict = datetime_to_dict(dt)
-        d = {
-            key: val
-            for key, val in dt_dict.items()
-            if key in ("day", "hour", "minute", "second", "microsecond")
-        }
-        nth_month = dt_dict["month"] - 1
-        if "day" in d:
-            # Day (of month) does not start from 0 (but from 1)
-            d["day"] = d["day"] - 1
-        return self._month_start_mapping[nth_month] + to_microseconds(**d)
+        pass
 
 
 @dataclass(frozen=True, init=False)
@@ -429,12 +292,7 @@ class RelativeDay(TimeInterval):
         object.__setattr__(self, "end_time", self.max_time if end_time is None else end_time)
 
     def rollback(self, dt):
-        offset = self.offsets[self.day]
-        dt -= offset
-        return Interval(
-            datetime.datetime.combine(dt, self.start_time),
-            datetime.datetime.combine(dt, self.end_time)
-        )
+        pass
 
     def rollforward(self, dt):
         raise AttributeError("RelativeDay has no next day")

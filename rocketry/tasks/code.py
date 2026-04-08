@@ -49,10 +49,7 @@ class CodeTask(Task):
     code: str
 
     def execute(self, **params):
-        loc = params
-        glob = {}
-        exec(self.code, glob, loc)
-        return loc.get(self.output_variable, None)
+        pass
 
     def get_default_name(self, **kwargs):
         raise ValueError("CodeTask must have name defined")

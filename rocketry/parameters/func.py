@@ -44,6 +44,4 @@ class FuncParam:
         return func
 
     def _get_name(self, func):
-        if self.name is not None:
-            return self.name
-        return func.__name__
+        pass

@@ -94,64 +94,18 @@ class Scheduler(RedBase):
     def tasks(self):
 
         #! TODO: Is this needed?
-        tasks = self.session.get_tasks()
-        # There may be extra rare situation that priority is not in the task
-        # for short period if it is being modified thus we use getattr
-        return sorted(tasks, key=lambda task: getattr(task, "priority", 0), reverse=True)
+        pass
 
     def __call__(self):
         return self.run()
 
     def run(self):
-        return asyncio.run(self.serve())
+        pass
 
     async def serve(self):
         """Start and run the scheduler. Will block till the end of the scheduling
         session."""
-        # Unsetting some flags
-        self._flag_shutdown.clear()
-        self._flag_restart.clear()
-        self._flag_enabled.set()
-
-        self.is_alive = True
-        exception = None
-        try:
-            await self.startup()
-
-            while not self.check_shut_cond(self.session.config.shut_cond):
-                await self._hibernate()
-                if self._flag_shutdown.is_set():
-                    break
-                if self._flag_restart.is_set():
-                    raise SchedulerRestart()
-
-                await self.run_cycle()
-
-                # self.maintain()
-        except SystemExit as exc:
-            self.logger.info('Shutting down...', extra={"action": "shutdown"})
-            exception = exc
-
-        except SchedulerExit as exc:
-            self.logger.info('Shutdown called. Shutting down...', exc_info=True, extra={"action": "shutdown"})
-            exception = exc
-
-        except SchedulerRestart as exc:
-            self.logger.info('Restart called. Shutting down...', exc_info=True, extra={"action": "shutdown"})
-            exception = exc
-
-        except KeyboardInterrupt as exc:
-            self.logger.info('Interupted. Shutting down...', exc_info=True, extra={"action": "shutdown"})
-            exception = exc
-
-        except Exception as exc:
-            self.logger.critical('Fatal error encountered. Shutting down...', exc_info=True, extra={"action": "crash"})
-            exception = exc
-            raise
-        else:
-            self.logger.info('Purpose completed. Shutting down...', extra={"action": "shutdown"})
-        finally:
-            await self.shut_down(exception=exception)
+        pass
 
     async def run_cycle(self):
         """Run one round of tasks.
@@ -163,228 +117,69 @@ class Scheduler(RedBase):
         are running but their termination condition is fulfilled are
         terminated.
         """
-        tasks = self.tasks
-        self.logger.debug(f"Beginning cycle with {len(tasks)} tasks...", extra={"action": "run"})
-
-        # Running hooks
-        hooker = _Hooker(self.session.hooks.scheduler_cycle)
-        hooker.prerun(scheduler=self)
-
-        for task in tasks:
-            with task.lock:
-                self.handle_logs()
-                task._clean_run_stack()
-                if task.on_startup or task.on_shutdown:
-                    # Startup or shutdown tasks are not run in main sequence
-                    pass
-                elif self._flag_enabled.is_set() and self.is_task_runnable(task):
-                    # Run the actual task
-                    await self.run_task(task)
-                    # Reset force_run as a run has forced
-                    task.force_run = False
-                await task._check_termination()
-        self.handle_logs()
-        self.check_thread_errors()
-        # Running hooks
-        hooker.postrun()
-
-        self.n_cycles += 1
+        pass
 
     def check_shut_cond(self, cond: Optional[BaseCondition]) -> bool:
         # Note that failure in scheduler shut_cond always crashes the system
-        if cond is None:
-            return False
-        return cond.observe(scheduler=self, session=self.session)
+        pass
 
     def check_task_cond(self, task:Task):
-        try:
-            return task.is_runnable()
-        except Exception:
-            self.logger.exception(f"Condition crashed for task '{task.name}'")
-            if not self.session.config.silence_cond_check:
-                raise
-            return False
+        pass
 
     async def run_task(self, task:Task, *args, **kwargs):
         """Run a given task"""
-        try:
-            await task.start_async(log_queue=self._log_queue)
-        except (SchedulerRestart, SchedulerExit):
-            raise
-        except TaskLoggingError:
-            self.logger.exception(f"Logging failed for task '{task.name}'")
-            if not self.session.config.silence_task_logging:
-                raise
-        except TaskSetupError:
-            self.logger.exception(f"Task '{task.name}' crashed outside execution.")
-            if not self.session.config.silence_task_prerun:
-                raise
-        else:
-            exception = None
-            status = "success"
+        pass
 
     async def terminate_all(self, reason:str=None):
         """Terminate all running tasks."""
-        for task in self.tasks:
-            if task.is_alive():
-                await self.terminate_task(task, reason=reason)
+        pass
 
     async def terminate_task(self, task, reason=None):
         """Terminate a given task."""
-        self.logger.debug(f"Terminating task '{task.name}'")
-        await task._terminate_all(reason=reason)
+        pass
 
     def is_task_runnable(self, task:Task):
         """Inspect whether the task should be run."""
-        #! TODO: Can this be put to the Task?
-        execution = task.get_execution()
-        if execution == "process":
-            has_free_processors = self.has_free_processors()
-            if not has_free_processors:
-                return False
-        if execution in ("thread", "async", "process"):
-            if task.multilaunch is None:
-                allow_multilaunch = self.session.config.multilaunch
-            else:
-                allow_multilaunch = task.multilaunch
-            if not allow_multilaunch and task.is_alive():
-                return False
-        is_condition = self.check_task_cond(task)
-        return is_condition
+        pass
 
     def handle_logs(self):
         """Handle the status queue and carries the logging on their behalf."""
-        # TODO: This could be maybe done in the tasks
-        queue = self._log_queue
-        while True:
-            try:
-                record = queue.get(block=False)
-            except Empty:
-                break
-            else:
-                self.logger.debug(f"Inserting record for '{record.task_name}' ({record.action})")
-                task = self.session[record.task_name]
-                if record.action == "fail":
-                    # There is a caveat in logging
-                    # https://github.com/python/cpython/blame/fad6af2744c0b022568f7f4a8afc93fed056d4db/Lib/logging/handlers.py#L1383
-                    # https://bugs.python.org/issue34334
-
-                    # The traceback/exception info is no longer in record.exc_info/record.exc_text
-                    # and it has been formatted to record.message/record.msg
-                    # This means we have to rely that message really contains
-                    # the full traceback
-
-                    record.exc_info = record.exc_text
-                    record.exc_text = record.exc_text
-                    if record.exc_text is not None and record.exc_text not in record.message:
-                        record.message = record.message + "\n" + record.message
-                elif record.action == "success":
-                    # Take the return value from the record and delete
-                    # Note that record has attr __return__ only if task running as process
-                    return_value = record.__return__
-                    task._handle_return(return_value)
-                    del record.__return__
-                self._log_task(task, "log_record", record)
+        pass
 
     async def _hibernate(self):
         """Go to sleep and wake up when next task can be executed."""
-        delay = self.session.config.cycle_sleep
-        if delay is not None:
-            await asyncio.sleep(delay)
-        else:
-            # delay is None, sleep 0 to release the async execution
-            await asyncio.sleep(0)
+        pass
 
     async def startup(self):
         """Start up the scheduler.
 
         Starting up includes setting up attributes and
         running tasks that have ``on_startup`` as ``True``."""
-        #self.setup_listener()
-        self.logger.info("Starting up...", extra={"action": "setup"})
-        hooker = _Hooker(self.session.hooks.scheduler_startup)
-        hooker.prerun(scheduler=self)
-
-        self.n_cycles = 0
-        self.startup_time = self.session._get_datetime_now()
-
-        self.logger.debug("Beginning startup sequence...")
-        for task in self.tasks:
-            try:
-                task.set_cached()
-            except TaskLoggingError:
-                self.logger.exception(f"Failed setting cache for task '{task.name}'")
-                if not self.session.config.silence_task_logging:
-                    raise
-            
-            if task.on_startup:
-                if isinstance(task.start_cond, AlwaysFalse) and not task.disabled:
-                    # Make sure the tasks run if start_cond not set
-                    task.run()
-
-                if self.is_task_runnable(task):
-                    await self.run_task(task)
-
-        hooker.postrun()
-        self.logger.info("Startup complete.")
+        pass
 
     def has_free_processors(self) -> bool:
         """Whether the Scheduler has free processors to
         allocate more tasks."""
-        return self.count_process_tasks_alive() < self.session.config.max_process_count
+        pass
 
     def count_process_tasks_alive(self):
-        return sum(task.count_processes_taken() for task in self.tasks)
+        pass
 
     @property
     def n_alive(self) -> int:
         """Count of task runs that are alive."""
-        return sum(task.n_alive for task in self.tasks)
+        pass
 
     async def run_shutdown_tasks(self):
         # Make sure the tasks run if start_cond not set
-        for task in self.tasks:
-            if task.on_shutdown:
-
-                if isinstance(task.start_cond, AlwaysFalse) and not task.disabled:
-                    # Make sure the tasks run if start_cond not set
-                    task.run()
-
-                if self.is_task_runnable(task):
-                    await self.run_task(task)
+        pass
 
     async def _shut_down_tasks(self, traceback=None, exception=None):
-        non_fatal_excs = (SchedulerRestart,) # Exceptions that are allowed to have graceful exit
-        wait_for_finish = (
-            not self.session.config.instant_shutdown
-            and (exception is None or isinstance(exception, non_fatal_excs))
-        ) and not self._flag_force_exit.is_set()
-        if wait_for_finish:
-            try:
-                # Gracefully shut down (allow remaining tasks to finish)
-                while self.n_alive:
-                    #time.sleep(self.min_sleep)
-
-                    await self._hibernate() # This is the time async tasks can continue
-
-                    self.handle_logs()
-                    for task in self.tasks:
-                        if task.permanent:
-                            # Would never "finish" anyways
-                            await self.terminate_task(task, reason=f"Task '{task.name}' timeouted")
-                        else:
-                            await task._check_termination()
-            except Exception as exception:
-                # Fuck it, terminate all
-                await self._shut_down_tasks(exception=exception)
-                raise
-        else:
-            await self.terminate_all(reason="Instant shutdown of the scheduler")
+        pass
 
     async def wait_task_alive(self):
         """Wait till all, especially threading tasks, are finished."""
-        while self.n_alive > 0:
-            await self._hibernate()
+        pass
 
     async def shut_down(self, traceback=None, exception=None):
         """Shut down the scheduler.
@@ -401,72 +196,14 @@ class Scheduler(RedBase):
         is ``True``, the scheduler won't wait for the terminated
         tasks to finish their termination.
         """
-
-        self.logger.debug("Beginning shutdown sequence...")
-        hooker = _Hooker(self.session.hooks.scheduler_shutdown)
-        hooker.prerun(scheduler=self)
-
-        # First the shut down tasks are run
-        # Then all tasks are waited to finish or terminated
-        # Then all threads/processes are wait to die
-        try:
-            try:
-                try:
-                    await self.run_shutdown_tasks()
-                finally:
-                    # Tasks are shut down/waited for shut down regardless if running shutdown
-                    # tasks failed
-                    self.logger.debug("Shutting down tasks...")
-                    await self._shut_down_tasks(traceback, exception)
-            finally:
-                # Processes/threads are wait to shut down regardless if there has been any
-                # additional errors previously
-                await self.wait_task_alive() # Wait till all tasks' threads and processes are dead
-
-                # Finally check logs once more
-                # and raise TaskLoggingError if has occurred in a thread and they are not silenced
-                self.handle_logs()
-                self.check_thread_errors()
-        finally:
-            # Running hooks and finalize the shutdown
-            hooker.postrun()
-            self.is_alive = False
-            self.logger.info("Shutdown completed. Good bye.")
-
-        if isinstance(exception, SchedulerRestart):
-            # Clean up finished, restart is finally
-            # possible
-            await self._restart()
+        pass
 
     async def _restart(self):
         """Restart the scheduler by creating a new process
         on the temporary run script where the scheduler's is
         process is started.
         """
-        # https://stackoverflow.com/a/35874988
-        self.logger.debug("Restarting...", extra={"action": "restart"})
-        python = sys.executable
-
-        restarting = self.session.config.restarting
-        if restarting == "replace":
-            os.execl(python, python, *sys.argv)
-            # After this, no code will be run. It all died :(
-        elif restarting == "relaunch":
-            # Relaunch the process
-            subprocess.Popen([python, *sys.argv], shell=False, close_fds=True)
-        elif restarting == "fresh":
-            # Relaunch the process in new window
-            if platform.system() == "Windows":
-                subprocess.Popen([python, *sys.argv], shell=False, close_fds=True, creationflags=subprocess.CREATE_NEW_CONSOLE)
-            else:
-                # Linux does not have CREATE_NEW_CONSOLE creation flag but shell=True is pretty close
-                subprocess.Popen([python, *sys.argv], shell=True, close_fds=True)
-        elif restarting == "recall":
-            # Mostly useful for testing.
-            # Restart by calling the self.__call__ again
-            await asyncio.create_task(self.serve())
-        else:
-            raise ValueError(f"Invalid restaring: {restarting}")
+        pass
 
 # System control
     @property
@@ -474,50 +211,28 @@ class Scheduler(RedBase):
         """bool: If True, the scheduler won't execute new tasks
         till this is set False. Useful to halt task execution in
         a controller task."""
-        return not self._flag_enabled.is_set()
+        pass
 
     @on_hold.setter
     def on_hold(self, value):
-        if value:
-            self._flag_enabled.clear()
-        else:
-            self._flag_enabled.set()
+        pass
 
     def set_shut_down(self):
         """Shut down the scheduler. Useful to shut down the
         scheduler in a controller task."""
-        self.on_hold = False # In case was set to wait
-        self._flag_shutdown.set()
+        pass
 
 # Logging
     @property
     def logger(self):
-        return self._logger
+        pass
 
     @logger.setter
     def logger(self, logger):
-        basename = self.session.config.scheduler_logger_basename
-        if logger is None:
-            # Get class logger (default logger)
-            logger = logging.getLogger(basename)
-
-        if not logger.name.startswith(basename):
-            raise ValueError(f"Logger name must start with '{basename}' as session finds loggers with names")
-
-        # TODO: Use TaskAdapter to relay the scheduler name?
-        self._logger = logger
+        pass
 
     def _log_task(self, task, log_method:str, *args, **kwargs):
-        func = getattr(task, log_method)
-        try:
-            func(*args)
-        except Exception:
-            self.logger.exception(f"Logging failed for task '{task.name}'")
-            if not self.session.config.silence_task_logging:
-                raise
+        pass
 
     def check_thread_errors(self):
-        silence_logging = self.session.config.silence_task_logging
-        if not silence_logging:
-            for task in self.tasks:
-                task._check_exceptions()
+        pass
